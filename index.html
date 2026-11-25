@@ -18,6 +18,11 @@ label{font-size:14px}.field input,.field select{width:100%;background:#0f1720;bo
 input:focus{outline:2px solid var(--accent);border-color:transparent}
 button{border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);padding:10px 14px;font:inherit;cursor:pointer}
 button:hover{border-color:var(--accent)}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.navbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0 18px}
+.navbar a{display:inline-block;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);text-decoration:none;font:inherit}
+.navbar a:hover{border-color:var(--accent)}
+.navbar a[aria-current="page"]{border-color:var(--accent);color:var(--accent)}
+
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .subtitle{font-size:13px;color:var(--muted);margin:0}
 .results{background:var(--panel2);border-radius:10px;padding:12px}
@@ -47,6 +52,12 @@ gap:8px;
   <p class="subtitle">Le bénéfice calculé ne prend pas compte les éventuels butins de bataille</p>
   <div class="netbox"><small>Bénéfice net estimé par aliment consommé sous malus</small><div class="net" id="topNet">—</div></div>
 </header>
+
+<nav class="navbar" aria-label="Navigation principale">
+  <a href="./index.html" aria-current="page">Simulateur</a>
+  <a href="./marche.html">Marché des équipements</a>
+</nav>
+
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0">
 
   <div class="field" style="display:flex;align-items:center;gap:12px;margin:0">
