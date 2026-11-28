@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marché des équipements — WarEra</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192230;--panel2:#202c3c;--text:#edf2f8;--muted:#aab7c8;--line:#344255;--accent:#70b7ff;--good:#76d6a0;--warn:#ffd27a;--bad:#ff9292}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}a{color:var(--accent)}.wrap{max-width:1180px;margin:auto;padding:24px 18px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}.nav{display:flex;gap:10px;flex-wrap:wrap}.nav a{padding:8px 13px;border:1px solid var(--line);border-radius:9px;text-decoration:none}.nav a.active{background:var(--panel2);color:white}.hero{margin:18px 0 22px}.hero h1{font-size:clamp(26px,4vw,38px);margin:0 0 5px}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;min-width:180px}label{font-size:13px;color:var(--muted)}select,input,button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}button{cursor:pointer;background:#245b8c;border-color:#3479b5;font-weight:650}button:disabled{opacity:.55;cursor:wait}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:16px}.stat{background:var(--panel2);border-radius:10px;padding:12px}.stat strong{display:block;font-size:23px}.stat span{font-size:12px;color:var(--muted)}.status{margin-top:12px;color:var(--muted);white-space:pre-line}.status.error{color:var(--bad)}.status.ok{color:var(--good)}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;padding:10px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--muted);font-weight:650}tbody tr:hover{background:#ffffff08}.pill{display:inline-block;padding:2px 8px;border-radius:20px;background:#293b50;font-size:12px}.reliability{font-size:12px}.reliability.good{color:var(--good)}.reliability.mid{color:var(--warn)}.reliability.low{color:var(--bad)}.small{font-size:12px}.result{background:var(--panel2);border-radius:10px;padding:14px;margin-top:12px}.result strong{font-size:20px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.hidden{display:none}footer{margin-top:30px;color:var(--muted);font-size:12px}
+.market-details summary{cursor:pointer;font-size:1.5em;font-weight:700}.market-details summary:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:4px}
+.rarity-3{color:#70b7ff}.rarity-4{color:#c792ff}.rarity-5{color:#ffda55}.rarity-6{color:#ff6868}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="nav"><a href="./index.html">Simulateur</a><a class="active" href="./marche.html" aria-current="page">Marché des équipements</a></div><span class="muted small">WarEra · analyse du marché</span></div>
+  <header class="hero"><h1>Marché des équipements</h1><div class="muted">Prix observés sur une fenêtre de 24 heures, arrêtée à la dernière heure pleine.</div></header>
+  <section class="panel">
+    <div class="controls">
+      <div class="field"><label for="target">Palier de dégâts recherché</label><input id="target" type="number" min="2.7" max="4.0" step="0.1" value="3.5" required></div>
+      <div class="field"><label for="skill">Armure en compétence</label><input id="skill" type="number" min="0" max="1000" value="18"></div>
+      <button id="refresh">Analyser le marché</button>
+    </div>
+  </section>
+  <section class="panel"><h2>Combinaison la moins chère</h2><p class="muted small">Recherche parmi les valeurs d'armure réellement vendues. Le coût estimé additionne les prix médians du plastron et du pantalon. Il ne garantit pas la disponibilité actuelle des offres.</p><div id="bestCombo" class="result muted">Lance une analyse pour calculer la meilleure combinaison.</div></section>
+  <details class="panel market-details"><summary>Diagnostic de l’analyse du marché</summary>
+    <div class="stats">
+      <div class="stat"><strong id="saleCount">—</strong><span>ventes exploitables (24 h)</span></div>
+      <div class="stat"><strong id="updated">—</strong><span>date de référence du marché</span></div>
+      <div class="stat"><strong id="expires">—</strong><span>renouvellement du cache</span></div><div class="stat"><strong id="window">24 h</strong><span>fenêtre d'analyse stricte</span></div>
+    </div>
+    <div id="status" class="status">Prêt à interroger le marché. L'analyse peut prendre quelques instants.</div>
+    <div class="tablewrap"><table><thead><tr><th>Catégorie</th><th>Pages</th><th>Transactions lues</th><th>Ventes exploitables</th><th>Plus ancienne transaction lue</th><th>Couverture</th></tr></thead><tbody id="coverageRows"></tbody></table></div>
+  </details>
+  <details class="panel market-details"><summary>Prix médians par équipement</summary><p class="muted small">Une ligne par type, rareté et valeur exacte d'armure. Les lots de quantité différente de 1 et les prix aberrants sont exclus des statistiques unitaires.</p><div class="tablewrap"><table><thead><tr><th>Équipement</th><th>Rareté</th><th>Armure</th><th>Prix médian</th><th>Ventes retenues</th><th>Fiabilité</th></tr></thead><tbody id="marketRows"><tr><td colspan="6" class="muted">Aucune donnée chargée.</td></tr></tbody></table></div></details>
+  <section class="panel"><h2>Repères d'armure et de dégâts</h2><p class="muted small">Estimation selon la formule de travail : dégâts = 400 / (armure totale + 40), affichés à une décimale. Le palier 73 d'armure → 3,5 dégâts est cohérent avec ton observation en jeu. Cette formule reste une approximation empirique, pas une mécanique officiellement documentée.</p><div class="tablewrap"><table><thead><tr><th>Dégâts affichés</th><th>Armure totale minimale</th><th>Équipement nécessaire avec compétence</th><th>Meilleure combinaison et prix total estimé</th></tr></thead><tbody id="thresholdRows"></tbody></table></div></section>
+  <footer>Source des transactions : API WarEra via le Worker Cloudflare du projet. Les ventes sont limitées aux 24 heures précédant la date de référence affichée. Le cache est renouvelé à chaque heure pleine. Les résultats peuvent être incomplets si l'API ou le Worker ne répond pas.</footer>
+</div>
+<script>
+'use strict';
+const WORKER_URL='https://journalwe-proxy.deathtroy.workers.dev';
+const MAX_PAGES=100;
+const CODES=['chest3','chest4','chest5','chest6','pants3','pants4','pants5','pants6'];
+const RARITY={1:'Commun',2:'Peu commun',3:'Rare',4:'Épique',5:'Légendaire',6:'Mythique'};
+const $=id=>document.getElementById(id);
+let marketGroups=[];
+let marketAnalyzed=false;
+function fmt(n){return Number(n).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function median(a){const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function quantile(a,p){const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)}
+function filterOutliers(rows){if(rows.length<4)return rows;const prices=rows.map(x=>x.price),q1=quantile(prices,.25),q3=quantile(prices,.75),iqr=q3-q1,lo=q1-1.5*iqr,hi=q3+1.5*iqr;return rows.filter(x=>x.price>=lo&&x.price<=hi)}
+function minArmorForDamage(d){return Math.floor(400/(d+.05)-40)+1}
+function damageFromArmor(a){return 400/(a+40)}
+function findBestCombo(needed){const chests=marketGroups.filter(x=>x.code.startsWith('chest')),pants=marketGroups.filter(x=>x.code.startsWith('pants'));let best=null;for(const c of chests)for(const p of pants){if(c.armor+p.armor<needed)continue;const total=c.median+p.median;if(!best||total<best.total)best={c,p,total,armor:c.armor+p.armor}}return best}
+function initThresholds(){const skill=Number($('skill').value)||0;const rows=[];for(let i=0;i<=13;i++){const d=+(4-i*.1).toFixed(1),total=minArmorForDamage(d),needed=Math.max(0,total-skill),best=findBestCombo(needed);const combo=best?`<span class="rarity-${best.c.rarity}">Plastron ${RARITY[best.c.rarity]} (${best.c.armor})</span> + <span class="rarity-${best.p.rarity}">Pantalon ${RARITY[best.p.rarity]} (${best.p.armor})</span><br><strong>${fmt(best.total)}</strong>`:marketAnalyzed?'Aucune combinaison trouvée':'En attente de l’analyse';rows.push(`<tr><td>${d.toFixed(1).replace('.',',')}</td><td>${total}</td><td>${needed}</td><td>${combo}</td></tr>`)}$('thresholdRows').innerHTML=rows.join('')}
+
+function reliability(n){if(n>=10)return ['Bonne','good'];if(n>=4)return ['Moyenne','mid'];return ['Faible','low']}
+function unwrap(x){return x?.result?.data??x?.data??x}
+async function marketRequest(body){const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(`HTTP ${r.status} — ${await r.text()}`);return await r.json()}
+async function fetchCode(code,cutoff,end){
+  let cursor=null,pages=0,rows=[],oldest=Infinity,count=0,reason='limit',hits=0,chunks=0,cacheWarning=false;
+  const cursors=new Set(),ids=new Set();
+  while(pages<MAX_PAGES){
+    let data;
+    try{data=await marketRequest({action:'marketChunk',itemCode:code,end,cursor});if(!Array.isArray(data.rows)||!Number.isInteger(data.pages)||data.pages<1||data.pages>10)throw new Error('Format de bloc inattendu')}catch(e){return {code,rows,pages,count,oldest,reason:'error',error:e.message,hits,chunks,cacheWarning}}
+    chunks++;if(data.cached)hits++;if(data.cacheWarning)cacheWarning=true;
+    pages+=data.pages;count+=data.count;if(data.oldest!==null)oldest=Math.min(oldest,data.oldest);
+    for(const row of data.rows){if(row.id&&ids.has(row.id))continue;if(row.id)ids.add(row.id);rows.push(row)}
+    if(data.reason!=='more'){reason=data.reason;break}
+    const next=data.next;if(!next||cursors.has(next)){reason='cursor';break}cursors.add(next);cursor=next;
+  }
+  return {code,rows,pages,count,oldest,reason,hits,chunks,cacheWarning};
+}
+function renderCoverage(results){
+  const labels={cutoff:'24 h atteintes',end:'Fin API',limit:'Limite de pages',cursor:'Curseur répété',error:'Erreur API'};
+  $('coverageRows').innerHTML=results.map(r=>`<tr><td>${r.code}</td><td>${r.pages}</td><td>${r.count}</td><td>${r.rows.length}</td><td>${Number.isFinite(r.oldest)?new Date(r.oldest).toLocaleString('fr-FR'):'—'}</td><td>${labels[r.reason]}</td></tr>`).join('');
+}
+function groupRows(all){const map=new Map();for(const row of all){const key=`${row.code}|${row.armor}`;if(!map.has(key))map.set(key,[]);map.get(key).push(row)}const groups=[];for(const [key,rows] of map){const [code,armor]=key.split('|'),clean=filterOutliers(rows),parts=code.startsWith('chest')?'Plastron':'Pantalon',rarity=Number(code.slice(-1));if(!clean.length)continue;groups.push({key,code,parts,rarity,armor:Number(armor),median:median(clean.map(x=>x.price)),count:clean.length,rawCount:rows.length})}return groups.sort((a,b)=>a.parts.localeCompare(b.parts)||a.rarity-b.rarity||a.armor-b.armor)}
+function renderMarket(){if(!marketGroups.length){$('marketRows').innerHTML='<tr><td colspan="6" class="muted">Aucune vente exploitable sur les dernières 24 heures.</td></tr>';return}$('marketRows').innerHTML=marketGroups.map(g=>{const [label,cls]=reliability(g.count);return `<tr><td class="rarity-${g.rarity}">${g.parts}</td><td class="rarity-${g.rarity}">${RARITY[g.rarity]}</td><td>${g.armor}</td><td>${fmt(g.median)}</td><td>${g.count}</td><td><span class="reliability ${cls}">${label}</span></td></tr>`}).join('')}
+function renderCombo(){if(!$('target').validity.valid){$('bestCombo').textContent='Choisis un palier entre 2,7 et 4,0 dégâts, par pas de 0,1.';return}const target=Number($('target').value),skill=Number($('skill').value)||0,needed=Math.max(0,minArmorForDamage(target)-skill);const best=findBestCombo(needed);if(!best){$('bestCombo').innerHTML=`Aucune combinaison de ventes récentes ne permet d'atteindre le palier ${target.toFixed(1).replace('.',',')} avec ${skill} d'armure en compétence. Essaie un palier moins exigeant ou relance l'analyse plus tard.`;return}$('bestCombo').innerHTML=`<div class="grid2"><div><span class="small rarity-${best.c.rarity}">Plastron</span><br><strong class="rarity-${best.c.rarity}">${best.c.armor} armure</strong> · <strong>${fmt(best.c.median)}</strong><br><span class="small rarity-${best.c.rarity}">${RARITY[best.c.rarity]}</span><span class="small"> · ${best.c.count} vente(s)</span></div><div><span class="small rarity-${best.p.rarity}">Pantalon</span><br><strong class="rarity-${best.p.rarity}">${best.p.armor} armure</strong> · <strong>${fmt(best.p.median)}</strong><br><span class="small rarity-${best.p.rarity}">${RARITY[best.p.rarity]}</span><span class="small"> · ${best.p.count} vente(s)</span></div></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="muted small">Total équipements : ${best.armor} · Armure compétence : ${skill}</div><strong>Coût médian estimé : ${fmt(best.total)}</strong><div class="small muted">Armure totale : ${best.armor+skill} · Dégâts estimés : ${damageFromArmor(best.armor+skill).toFixed(2).replace('.',',')}</div>`}
+async function analyze(){
+  const button=$('refresh');button.disabled=true;$('status').className='status';$('status').textContent=`Interrogation des ${CODES.length} catégories…`;$('saleCount').textContent='…';$('coverageRows').innerHTML='';
+  const results=[];
+  try{
+    const clock=await marketRequest({action:"marketClock"}),end=clock.end,cutoff=end-24*60*60*1000;
+    if(!Number.isFinite(end)||!Number.isFinite(clock.expires))throw new Error("Horloge du cache invalide");
+    $('updated').textContent=new Date(end).toLocaleString("fr-FR");$('expires').textContent=new Date(clock.expires).toLocaleString("fr-FR");
+    for(let i=0;i<CODES.length;i+=3){
+      const batch=await Promise.all(CODES.slice(i,i+3).map(code=>fetchCode(code,cutoff,end)));
+      results.push(...batch);renderCoverage(results);
+      $('status').textContent=`Analyse en cours : ${results.length}/${CODES.length} catégories traitées · ${results.reduce((n,r)=>n+r.rows.length,0)} ventes dans la fenêtre.`;
+    }
+    const all=results.flatMap(r=>r.rows),pages=results.reduce((n,r)=>n+r.pages,0),partial=results.filter(r=>!['cutoff','end'].includes(r.reason));
+    marketGroups=groupRows(all);marketAnalyzed=true;renderMarket();renderCombo();initThresholds();$('saleCount').textContent=all.length.toLocaleString('fr-FR');
+    $('status').className=partial.length?'status error':'status ok';
+    $('status').textContent=`Analyse ${partial.length?'partielle':'terminée'} : ${all.length} ventes exploitables sur ${pages} pages. Fenêtre stricte de 24 h.`+(partial.length?'\nCouverture incomplète : '+partial.map(r=>r.code+' ('+(r.error||r.reason)+')').join(', '):'\nToutes les catégories ont atteint la date limite ou la fin de la pagination API.');
+    const hits=results.reduce((n,r)=>n+r.hits,0),chunks=results.reduce((n,r)=>n+r.chunks,0);$('status').textContent+=`\nCache partagé : ${hits}/${chunks} blocs réutilisés.`;if(results.some(r=>r.cacheWarning))$('status').textContent+='\nAttention : stockage KV indisponible sur certains blocs.';
+  }catch(e){$('status').className='status error';$('status').textContent='Erreur : '+e.message}finally{button.disabled=false}
+}
+$('refresh').addEventListener('click',analyze);$('target').addEventListener('input',renderCombo);$('skill').addEventListener('input',()=>{initThresholds();renderCombo()});initThresholds();
+</script>
+</body>
+</html>
