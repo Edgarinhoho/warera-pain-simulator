@@ -54,8 +54,8 @@
 (()=>{'use strict';
 const api='https://painsimulator-market.deathtroy.workers.dev',root=document.getElementById('dodgePanel'),get=id=>document.getElementById(id),level=get('dodgeLevel'),btn=get('dodgeRefresh'),err=get('dodgeError');
 const colors=['#aab7c8','#73d68b','#70b7ff','#c792ff','#ffda55','#ff6868'],ranges=[[1,5],[6,10],[11,15],[21,25],[31,40],[51,60]];
-const runner='<svg class="runner" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4" r="2"/><path d="m8 10 5-3 4 5 4-1M13 7l-3 8 5 3-2 4M10 15l-5 5M2 7h5M1 12h5"/></svg>';
-const boot='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v12l5 3v4H2v-5l5-3z"/></svg>';
+const runner='<svg class="runner" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4" r="2"/><path d="M12 8l4 4 5-2 M12 8l-3 6 6 3-1 6 M9 14l-3 6 M12 8l-5 2 M2 5h6 M1 9h3 M2 13h3"/></svg>';
+const boot='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z"/></svg>';
 const coin='<svg class="coin" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="6" ry="2.5"/><path d="M2 4v7c0 3 12 3 12 0V4M2 7c0 3 12 3 12 0M2 9c0 3 12 3 12 0"/></svg>';
 get('dodgeTitleIcon').innerHTML=runner;get('dodgeBootIcons').innerHTML=colors.map(c=>'<span style="color:'+c+'">'+boot+'</span>').join('');get('dodgeMarks').innerHTML=Array.from({length:11},(_,i)=>'<span>'+i+'</span>').join('');
 let prices=new Map(),next=0,busy=false,ready=false;
