@@ -45,7 +45,7 @@ gap:8px;
 @media(max-width:390px){main{padding:14px 10px}.card{padding:13px}.field{grid-template-columns:minmax(0,1fr) 105px;gap:8px}}
 #playerDetails:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.playerEquip{width:58px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;border:1px solid var(--rarity);border-radius:7px;color:var(--rarity);background:color-mix(in srgb,var(--rarity) 13%,#10151d);font-size:12px;font-weight:700;line-height:1.15}.playerEquip svg{display:block;width:24px;height:24px;flex-shrink:0;fill:currentColor;margin-bottom:3px}
 </style>
-<style>.site-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;padding:12px 18px;margin:0;border-bottom:1px solid #354555;background:#10151d;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.site-nav a{display:inline-block;padding:9px 13px;border:1px solid #354555;border-radius:9px;background:#202d3b;color:#edf3f8;text-decoration:none}.site-nav a:hover,.site-nav a:focus-visible{border-color:#7cc7a3;color:#7cc7a3}</style><style>.playerLevel{display:flex;align-items:center;justify-content:center;width:58px;min-height:64px;flex-shrink:0}#playerStatus{color:var(--accent);font-weight:700}</style></head>
+<style>.site-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;padding:12px 18px;margin:0;border-bottom:1px solid #354555;background:#10151d;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.site-nav a{display:inline-block;padding:9px 13px;border:1px solid #354555;border-radius:9px;background:#202d3b;color:#edf3f8;text-decoration:none}.site-nav a:hover,.site-nav a:focus-visible{border-color:#7cc7a3;color:#7cc7a3}</style><style>.playerLevel{display:flex;align-items:center;justify-content:center;width:58px;min-height:64px;flex-shrink:0}#playerStatus{color:var(--accent);font-weight:700}</style><style>.playerEquip[role=button]{cursor:pointer}.playerEquip[role=button]:hover{outline:1px solid currentColor}.equipEditor{color:#edf3f8;background:#182330;border:1px solid #536478;border-radius:10px;padding:18px;max-width:90vw}.equipEditor::backdrop{background:#0008}.equipEditor h3{margin:0 0 12px}.equipChoices,.equipActions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.equipChoices button{width:28px;height:28px;padding:0;border:2px solid transparent}.equipChoices button[aria-pressed=true]{border-color:white}.equipEditor label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}.equipEditor select{width:80px}</style></head>
 <body>
 <nav class="site-nav" aria-label="Navigation principale"><a href="./index.html">Tableau de Bord</a></nav>
 
@@ -416,12 +416,50 @@ async function loadPlayer(userId,profile){
  const colors=["#999999","#45ad65","#428de5","#aa68df","#d5ae39","#e45555"];
  const maxima={weapon:[40,60,90,130,170,300],helmet:[15,30,50,90,110,150],chest:[5,10,15,30,50,70],pants:[5,10,15,30,50,70],gloves:[5,10,15,25,40,60],boots:[5,10,15,25,40,60]};
  const paths={weapon:"M3 8h18v5H12l-2 7H6l2-7H3z",helmet:"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z",chest:"M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z",pants:"M5 2h14l2 20h-7l-2-13-2 13H3Z",gloves:"M8 22L5 17 2 12Q1 9 4 9L7 12V4Q7 1 10 2V10 2Q12 0 14 2V10 4Q16 2 18 4V11 7Q21 5 22 8V16L19 22Z",boots:"M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z"};
+
+ const original=JSON.parse(JSON.stringify(e)),selected=JSON.parse(JSON.stringify(e));
+ const mins={weapon:[21,51,71,101,141,221],helmet:[1,16,31,71,91,121],chest:[1,6,11,21,36,56],pants:[1,6,11,21,36,56],gloves:[1,6,11,21,31,51],boots:[1,6,11,21,31,51]};
+ const statKeys={weapon:"attack",helmet:"criticalDamages",chest:"armor",pants:"armor",gloves:"precision",boots:"dodge"};
+ const critMin=[1,6,11,16,26,41],critMax=[5,10,15,20,35,50];
+ const delta=(slot,key)=>Number(selected[slot]?.skills?.[key]??0)-Number(original[slot]?.skills?.[key]??0);
+ function applyEquipment(){
+ const set=(id,v)=>{if(Number.isFinite(v))document.getElementById(id).value=Math.round(v*100)/100;};
+ const armorDelta=delta("chest","armor")+delta("pants","armor"),dodgeDelta=delta("boots","dodge");
+ const soft=(v,d)=>d===0?v:100*(Math.max(0,Number(v))+d)/(Math.max(0,Number(v))+d+40);
+ const rawArmor=Number(k.armor?.total),rawDodge=Number(k.dodge?.total);
+ set("armor",armorDelta===0?values.armor:soft(rawArmor,armorDelta));
+ set("dodge",dodgeDelta===0?values.dodge:soft(rawDodge,dodgeDelta));
+ set("precision",values.precision+delta("gloves","precision"));
+ set("critChance",values.critChance+delta("weapon","criticalChance"));
+ set("critDamage",values.critDamage+delta("helmet","criticalDamages"));
+ if("attack" in values){const base=Number(k.attack?.value)+Number(original.weapon?.skills?.attack??0)+Number(k.attack?.mastery??0);if(base>0)set("attack",values.attack*(base+delta("weapon","attack"))/base);}
+ calculate();
+ }
+ function editEquipment(slot){
+ const item=selected[slot],key=statKeys[slot];let rarity=slot==="weapon"?weapons[item.code]:Number(item.code.slice(-1))-1;
+ const dialog=document.createElement("dialog");dialog.className="equipEditor";const heading=document.createElement("h3");heading.textContent="Modifier : "+names[slot];dialog.append(heading);
+ const choices=document.createElement("div");choices.className="equipChoices";dialog.append(choices);
+ const primary=document.createElement("select"),secondary=document.createElement("select");primary.setAttribute("aria-label",key);secondary.setAttribute("aria-label","Chance de critique");
+ const label=document.createElement("label");label.textContent=({attack:"Attaque",criticalDamages:"Dégâts critiques",armor:"Armure",precision:"Précision",dodge:"Esquive"})[key];label.append(primary);dialog.append(label);
+ if(slot==="weapon"){const l=document.createElement("label");l.textContent="Chance de critique";l.append(secondary);dialog.append(l);}
+ function fill(select,min,max,value){select.replaceChildren();for(let n=min;n<=max;n++)select.add(new Option(String(n),String(n)));select.value=String(Math.max(min,Math.min(max,Number(value)||max)));}
+ function refresh(initial){fill(primary,mins[slot][rarity],maxima[slot][rarity],initial?item.skills[key]:maxima[slot][rarity]);if(slot==="weapon")fill(secondary,critMin[rarity],critMax[rarity],initial?item.skills.criticalChance:critMax[rarity]);for(let i=0;i<6;i++)choices.children[i].setAttribute("aria-pressed",String(i===rarity));}
+ colors.forEach((color,i)=>{const btn=document.createElement("button");btn.type="button";btn.style.background=color;btn.title=["Gris","Vert","Bleu","Violet","Jaune","Rouge"][i];btn.setAttribute("aria-label",btn.title);btn.onclick=()=>{rarity=i;refresh(false);};choices.append(btn);});
+ refresh(true);
+ const actions=document.createElement("div");actions.className="equipActions";dialog.append(actions);
+ function action(text,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;actions.append(b);}
+ action("Restaurer",()=>{selected[slot]=JSON.parse(JSON.stringify(original[slot]));dialog.close();renderEquipment();applyEquipment();});
+ action("Annuler",()=>dialog.close());
+ action("Valider",()=>{selected[slot]={...item,code:slot==="weapon"?Object.keys(weapons)[rarity]:slot+(rarity+1),skills:{...item.skills,[key]:Number(primary.value),...(slot==="weapon"?{criticalChance:Number(secondary.value)}:{})}};dialog.close();renderEquipment();applyEquipment();});
+ dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+ }
+ function renderEquipment(){
  playerDetails.replaceChildren();
  const levelBadge=document.createElement("div");levelBadge.className="playerLevel";levelBadge.title="Niveau du joueur";
  levelBadge.innerHTML='<svg viewBox="0 0 52 52" width="48" height="48" aria-hidden="true"><path d="M26 4 46.691 15 46.691 37 26 48 5.309 37 5.309 15Z" fill="#261b38" stroke="#7952b4" stroke-width="4" stroke-linejoin="round"/><text x="26" y="26" dominant-baseline="central" text-anchor="middle" style="font-variant-numeric:tabular-nums;letter-spacing:0;text-anchor:middle;dominant-baseline:central" fill="#c6a9f0" font-size="21" font-weight="800"></text></svg>';
  const levelText=levelBadge.querySelector("text");levelText.textContent=u.leveling?.level??"—";playerDetails.append(levelBadge);
  for(const [slot,name] of Object.entries(names)){
- const item=e[slot];if(!item)continue;
+ const item=selected[slot];if(!item)continue;
  const rarity=slot==="weapon"?weapons[item.code]:Number(item.code?.slice(-1))-1;
  const color=colors[rarity]||colors[0], max=maxima[slot]?.[rarity];
  const tile=document.createElement("div");tile.className="playerEquip";tile.style.setProperty("--rarity",color);tile.title=name;
@@ -429,10 +467,13 @@ async function loadPlayer(userId,profile){
  const shape=document.createElementNS(svg.namespaceURI,"path");const weaponPaths={knife:"M2 19l5-5 2 2L20 3l2-1-1 8-10 8 2 2-2 2-4-4-3 3z",gun:"M3.5 5H21v6H12l-1 3H9l-2 7H2l3-10H3.5z M12 11v4h4l2-4h-2l-1 2h-1v-2z",rifle:"M1 9h5l3-2h7v2h7v2h-7v3h-3l2 5h-4l-2-5H7l-4 3H1z",sniper:"M1 11h5l3-2h7v2h8v2h-9v2h-3l-1 4H8l1-4H6l-4 3H0z M8 4h9v3H8z M10 7h1v2h-1z M15 7h1v2h-1z",tank:"M2 13h20v7H2z M6 8h10v5H6z M15 9h9v2h-9z M4 21h16v2H4z",jet:"M11 1h2l1 8 9 6v3l-9-3v5l3 2v1l-5-1-5 1v-1l3-2v-5l-9 3v-3l9-6z"};shape.setAttribute("d",slot==="weapon"?(weaponPaths[item.code]||paths.weapon):paths[slot]);svg.append(shape);if(slot==="pants"){const seam=document.createElementNS(svg.namespaceURI,"path");seam.setAttribute("d","M5 5h14M12 5v4");seam.setAttribute("stroke","#141d29");seam.setAttribute("stroke-width","1.2");seam.setAttribute("fill","none");svg.append(seam);}if(slot==="gloves"){const seam=document.createElementNS(svg.namespaceURI,"path");seam.setAttribute("d","M10 5V13 M14 5V13 M18 7V13 M7 12L9 15 M7 19H19");seam.setAttribute("stroke","#141d29");seam.setAttribute("stroke-width",".65");seam.setAttribute("stroke-linecap","round");seam.setAttribute("fill","none");svg.append(seam);}tile.append(svg);
  const stats=slot==="weapon"?[[item.skills?.attack,max],[item.skills?.criticalChance,[5,10,15,20,35,50][rarity]]]:[[item.skills?.[{helmet:"criticalDamages",chest:"armor",pants:"armor",gloves:"precision",boots:"dodge"}[slot]],max]];
  for(const [v,m] of stats){const label=document.createElement("span");label.textContent=(v??"—")+"/"+(m??"—");tile.append(label);}
- playerDetails.append(tile);
+ tile.tabIndex=0;tile.setAttribute("role","button");tile.title=name+" — modifier";tile.addEventListener("click",()=>editEquipment(slot));tile.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();editEquipment(slot);}});playerDetails.append(tile);
  }
  playerDetails.hidden=false;
  const centerLevel=()=>{if(!levelText.isConnected)return;levelText.removeAttribute("transform");const b=levelText.getBBox();const css=getComputedStyle(levelText);const ctx=document.createElement("canvas").getContext("2d");let dx=26-b.x-b.width/2;if(ctx){ctx.font=`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;ctx.textAlign="center";const m=ctx.measureText(levelText.textContent);if(Number.isFinite(m.actualBoundingBoxLeft)&&Number.isFinite(m.actualBoundingBoxRight))dx=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;}if(b.width&&b.height)levelText.setAttribute("transform",`translate(${dx} ${26-b.y-b.height/2})`);};centerLevel();document.fonts?.ready.then(()=>{levelText.removeAttribute("transform");centerLevel();});
+
+ }
+ renderEquipment();
  playerStatus.textContent="OK";playerStatus.title="attack" in values?"Import réussi":"Import réussi — attaque sous malus à renseigner manuellement";
  playerDetails.title="Bonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune")+" | Prix et bonus bataille manuels";
  try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
