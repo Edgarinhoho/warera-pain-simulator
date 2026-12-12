@@ -43,6 +43,7 @@ gap:8px;
 }
 }
 @media(max-width:390px){main{padding:14px 10px}.card{padding:13px}.field{grid-template-columns:minmax(0,1fr) 105px;gap:8px}}
+#playerDetails:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.playerEquip{width:58px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--rarity);border-radius:7px;color:var(--rarity);background:color-mix(in srgb,var(--rarity) 13%,#10151d);font-size:12px;font-weight:700;line-height:1.15}.playerEquip svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@ gap:8px;
 <button id="importPlayer">Importer</button>
 <select id="playerChoice" hidden aria-label="Choisir un joueur"></select>
 <p id="playerStatus" class="hint" role="status">Importation facultative. Les champs restent modifiables.</p>
-<pre id="playerDetails" style="white-space:pre-wrap;font:inherit" hidden></pre>
+<div id="playerDetails" hidden></div>
 </section>
 <div class="toolbar">
   <button id="reset">Réinitialiser les valeurs</button>
@@ -446,9 +447,25 @@ async function loadPlayer(userId,profile){
  if(k.attack?.debuffsPercent===60&&!k.attack?.buffsPercent&&Number.isFinite(k.attack?.total))values.attack=k.attack.total;
  for(const [id,value] of Object.entries(values))document.getElementById(id).value=value;
  const names={weapon:"Arme",helmet:"Casque",chest:"Gilet",pants:"Pantalon",gloves:"Gants",boots:"Bottes"};
- playerDetails.textContent=Object.entries(names).map(([slot,name])=>{const item=e[slot];return name+" : "+(item?item.code+" · "+Object.entries(item.skills||{}).map(([a,b])=>a+" "+b).join(", ")+" · état "+item.state+"/"+item.maxState:"Non équipé");}).join("\n")+"\nMunitions : "+(e.ammo||"Aucune")+"\nBonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ");
+ const weapons={knife:0,gun:1,rifle:2,sniper:3,tank:4,jet:5};
+ const colors=["#999999","#45ad65","#428de5","#aa68df","#d5ae39","#e45555"];
+ const maxima={weapon:[40,60,90,130,170,300],helmet:[15,30,50,90,110,150],chest:[5,10,15,30,50,70],pants:[5,10,15,30,50,70],gloves:[5,10,15,25,40,60],boots:[5,10,15,25,40,60]};
+ const paths={weapon:"M3 8h18v5H12l-2 7H6l2-7H3z",helmet:"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z",chest:"M8 3 3 6l2 15h14l2-15-5-3-4 5z",pants:"M5 3h14l1 18h-7l-1-11-1 11H4z",gloves:"M5 12V6h3v5-8h3v8-7h3v8-5h3v9l-3 5H8l-5-8z",boots:"M6 3h9v10l6 3v5H3v-6l3-3z"};
+ playerDetails.replaceChildren();
+ for(const [slot,name] of Object.entries(names)){
+ const item=e[slot];if(!item)continue;
+ const rarity=slot==="weapon"?weapons[item.code]:Number(item.code?.slice(-1))-1;
+ const color=colors[rarity]||colors[0], max=maxima[slot]?.[rarity];
+ const tile=document.createElement("div");tile.className="playerEquip";tile.style.setProperty("--rarity",color);tile.title=name;
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-label",name);
+ const shape=document.createElementNS(svg.namespaceURI,"path");shape.setAttribute("d",paths[slot]);svg.append(shape);tile.append(svg);
+ const stats=slot==="weapon"?[[item.skills?.attack,max],[item.skills?.criticalChance,[5,10,15,20,35,50][rarity]]]:[[item.skills?.[{helmet:"criticalDamages",chest:"armor",pants:"armor",gloves:"precision",boots:"dodge"}[slot]],max]];
+ for(const [v,m] of stats){const label=document.createElement("span");label.textContent=(v??"—")+"/"+(m??"—");tile.append(label);}
+ playerDetails.append(tile);
+ }
  playerDetails.hidden=false;
- playerStatus.textContent=u.username+" · Niv. "+u.leveling?.level+" · importé. "+("attack" in values?"Attaque sous malus importée. ":"Attaque sous malus conservée manuellement. ")+"Bonus bataille et coûts d'équipement/munitions à vérifier manuellement.";
+ playerStatus.textContent=u.username+" · Niv. "+u.leveling?.level+("attack" in values?"":" · Attaque sous malus manuelle");
+ playerDetails.title="Bonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune")+" | Prix et bonus bataille manuels";
  try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
  calculate();
 }
