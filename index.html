@@ -43,6 +43,49 @@ gap:8px;
 <nav class="site-nav" aria-label="Navigation principale"><a href="./simulateur.html">Simulateur</a><a href="./marche.html">Opti Armure &amp; Esquive</a><a href="./painsimulator-market.html">Rapport qualité/prix</a></nav>
 <main><header><h1>Tableau de Bord</h1></header>
 
+<section class="card" id="combatPotential"><h2>⚔ POTENTIEL DE COMBAT</h2>
+<div class="toolbar"><input id="cpQuery" placeholder="Pseudo ou ID" aria-label="Pseudo ou ID" style="background:#0f1720;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;flex:1"><button id="cpImport">Importer joueur</button></div>
+<p class="hint" id="cpStatus" role="status">Importer un profil pour calculer le potentiel.</p>
+<div id="cpProfile" class="results" hidden><div class="result"><span>❤️ Santé</span><strong id="cpHealth"></strong></div><div class="result"><span>🍴 Faim</span><strong id="cpHunger"></strong></div><div class="result"><span>Boost restant</span><strong id="cpBoost"></strong></div></div>
+<div class="field"><label for="cpHits">Frappes sous boost</label><input id="cpHits" type="number" min="1" step="1" placeholder="385"></div>
+<div class="field"><label for="cpDamage">Dégâts sous boost</label><input id="cpDamage" type="number" min="0" step="1" placeholder="4143357"></div>
+<div class="field"><label for="cpCost">PV perdus / frappe (moy.)</label><input id="cpCost" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label for="cpFood">Nourriture</label><select id="cpFood"><option value=".10">🍞 Pain</option><option value=".15">🥩 Steak</option><option value=".20">🐟 Poisson cuit</option></select></div>
+<div class="results"><div class="result"><span>Dégâts moyens / frappe</span><strong id="cpAverage">—</strong></div><div class="result"><span>Potentiel immédiat</span><strong class="positive" id="cpNow">—</strong></div><div class="result"><span>Total avec dégâts réalisés</span><strong id="cpNowTotal">—</strong></div><div class="result"><span>Potentiel jusqu’à la fin du boost</span><strong class="positive" id="cpFuture">—</strong></div><div class="result"><span>Total estimé en fin de boost</span><strong id="cpFutureTotal">—</strong></div></div>
+<p class="hint">Estimation : frappes et dégâts saisis pour le boost en cours, nourriture disponible sans limite, régénération utilisée sans débordement. PV/frappe estimés à partir de l’armure et de l’esquive, modifiables. Actualiser le profil après avoir combattu.</p></section>
+<script>
+(()=>{
+const $=id=>document.getElementById("cp"+id),fmt=n=>Math.round(n).toLocaleString("fr-FR"),num=n=>Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2});let p=null;
+async function api(method,input){const res=await fetch("https://api2.warera.io/trpc/"+method+"?input="+encodeURIComponent(JSON.stringify(input)),{cache:"no-store",credentials:"omit"});if(!res.ok)throw Error("HTTP "+res.status);const j=await res.json();const d=j.result?.data?.json??j.result?.data;if(d==null)throw Error("Réponse API vide");return d;}
+function calc(){
+const hits=Number($("Hits").value),damage=Number($("Damage").value),cost=Number($("Cost").value),rate=Number($("Food").value);
+const valid=Number.isInteger(hits)&&hits>0&&$("Damage").value!==""&&Number.isFinite(damage)&&damage>=0;
+$("Average").textContent=valid?fmt(damage/hits):"—";
+for(const id of ["Now","NowTotal","Future","FutureTotal"])$(id).textContent="—";
+if(!p)return;
+const sec=Math.max(0,Math.floor((p.end-Date.now())/1000)),hours=sec/3600;
+$("Boost").textContent=sec?Math.floor(sec/3600)+" h "+Math.floor(sec%3600/60)+" min "+sec%60+" s":"Aucun boost actif";
+if(!valid||!Number.isFinite(cost)||cost<=0)return;
+const estimate=h=>Math.floor((p.hp+h*p.hr+Math.floor(p.food+h*p.fr)*p.max*rate)/cost)*damage/hits;
+const now=estimate(0);$("Now").textContent="+"+fmt(now);$("NowTotal").textContent=fmt(damage+now);
+if(sec){const future=estimate(hours);$("Future").textContent="+"+fmt(future);$("FutureTotal").textContent=fmt(damage+future);}
+}
+async function load(){
+$("Import").disabled=true;$("Status").textContent="Recherche…";p=null;$("Profile").hidden=true;calc();
+try{const q=$("Query").value.trim();if(!q)throw Error("Saisir un pseudo ou ID");let u;
+if(/^[a-f0-9]{24}$/i.test(q))u=await api("user.getUserById",{userId:q});else{const ids=await api("search.searchUsers",{searchText:q});if(!Array.isArray(ids))throw Error("Recherche invalide");for(const id of ids.slice(0,10)){if(typeof id!=="string")continue;const candidate=await api("user.getUserById",{userId:id});if(candidate.username?.toLowerCase()===q.toLowerCase()){u=candidate;break;}}}
+if(!u)throw Error("Pseudo exact introuvable");const k=u.skills;
+const values=[k?.health?.current,k?.health?.total,k?.health?.hourly,k?.hunger?.current,k?.hunger?.total,k?.hunger?.hourly,k?.armor?.totalAfterSoftCap,k?.dodge?.totalAfterSoftCap];if(values.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<0))throw Error("Caractéristiques manquantes");
+const [hp,max,hr,food,fmax,fr,armor,dodge]=values;
+if(max<=0||armor>=100||dodge>=100)throw Error("Caractéristiques hors limites");
+p={hp,max,hr,food,fr,end:u.buffs?.buffCodes?.includes("cocain")?(Date.parse(u.buffs.buffEndAt)||0):0};
+$("Health").textContent=num(hp)+" / "+num(max)+" · +"+num(hr)+"/h";$("Hunger").textContent=num(food)+" / "+num(fmax)+" · +"+num(fr)+"/h";
+$("Cost").value=(10*(1-armor/100)*(1-dodge/100)).toFixed(2);$("Profile").hidden=false;$("Status").textContent=u.username+" · Profil actualisé à "+new Date().toLocaleTimeString("fr-FR");calc();
+}catch(e){$("Status").textContent="Import impossible : "+e.message;}finally{$("Import").disabled=false;}
+}
+$("Import").onclick=load;$("Query").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("Import").disabled)load();});for(const id of ["Hits","Damage","Cost","Food"])$(id).addEventListener("input",calc);setInterval(calc,1000);
+})();
+</script>
 <div style="margin:16px 0;padding:14px;border:1px solid #ccc;border-radius:8px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h3 style="margin:0">Prix plancher équipement jaune</h3><button id="refreshFloor" style="padding:6px 10px;font-size:12px">Actualiser les prix</button></div>
 
