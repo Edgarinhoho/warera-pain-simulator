@@ -89,20 +89,30 @@ $("Damage").addEventListener("input",()=>{$("Damage").value=$("Damage").value.re
 <div class="floorPair"><div id="yellowCraftFloor" style="margin:0;padding:14px;border:1px solid #ccc;border-radius:8px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h3 style="margin:0">Prix plancher équipement jaune</h3><button id="refreshFloor" style="padding:6px 10px;font-size:12px">Actualiser les prix</button></div><div style="display:flex;flex-wrap:wrap;gap:20px"><div><small>Ferraille (486 unités)</small><div id="scrapsPrice">—</div></div><div><small>Acier (16 unités)</small><div id="steelPrice">—</div></div></div><div style="margin-top:12px;padding-top:10px;border-top:1px solid #ccc"><small>Prix plancher calculé</small><div id="yellowFloorPrice" style="font-size:24px;font-weight:bold">—</div></div><div id="floorStatus" class="hint" role="status"></div></div><div class="card" id="equipmentFloor"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h3 style="margin:0">Valeur de démantèlement — équipements neufs</h3><button id="refreshDismantle" style="padding:6px 10px;font-size:12px">Actualiser les prix</button></div><div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:8px"><span>Ferraille : <strong id="dismantleScraps">—</strong></span><span>Acier : <strong id="dismantleSteel">—</strong></span></div><table class="floorTable"><thead><tr><th>Catégorie</th><th>Démantelé</th><th>Prix plancher rentable</th></tr></thead><tbody><tr><td style="color:#999999;font-weight:700">■ Gris</td><td>6</td><td data-floor-quantity="6">—</td></tr><tr><td style="color:#45ad65;font-weight:700">■ Vert</td><td>18</td><td data-floor-quantity="18">—</td></tr><tr><td style="color:#428de5;font-weight:700">■ Bleu</td><td>54</td><td data-floor-quantity="54">—</td></tr><tr><td style="color:#aa68df;font-weight:700">■ Violet</td><td>162</td><td data-floor-quantity="162">—</td></tr><tr><td style="color:#d5ae39;font-weight:700">■ Jaune</td><td>486</td><td data-floor-quantity="486">—</td></tr><tr><td style="color:#e45555;font-weight:700">■ Rouge</td><td>1458</td><td data-floor-quantity="1458">—</td></tr></tbody></table><div id="dismantleStatus" class="hint" role="status"></div>
 </div></div>
 <script>
-async function refreshFloor(){
+async function refreshFloor(refresh=false){
+ let notice="";
  const button=document.getElementById("refreshFloor"),status=document.getElementById("floorStatus");button.disabled=true;document.getElementById("refreshDismantle").disabled=true;status.textContent="Récupération des prix...";
  try{
- const response=await fetch("https://painsimulator-market.deathtroy.workers.dev/prices?block=materials",{cache:"no-store"});
+ const base="https://painsimulator-market.deathtroy.workers.dev";
+ if(refresh===true){
+ const update=await fetch(base+"/prices/refresh?block=materials",{method:"POST",cache:"no-store"});
+ const result=await update.json();
+ if(update.status===429){notice=" · Prochain relevé possible à "+new Date(result.nextUpdateAt).toLocaleTimeString("fr-FR");}
+ else if(update.status===409){notice=" · Relevé déjà en cours";}
+ else if(!update.ok)throw Error("Actualisation HTTP "+update.status);
+ else if(result.status==="partial")notice=" · Relevé partiel";
+ }
+ const response=await fetch(base+"/prices?block=materials",{cache:"no-store"});
  if(!response.ok)throw Error("HTTP "+response.status);
  const p=await response.json();
  const prices=["scraps","steel"].map(item=>{const v=Number(p.rows?.find(r=>r.code===item)?.averagePrice);if(!Number.isFinite(v)||v<=0)throw Error("Prix non relevé : "+item);return Number(v.toFixed(3));});
  document.getElementById("scrapsPrice").textContent=prices[0].toFixed(3);
  document.getElementById("steelPrice").textContent=prices[1].toFixed(3);
  document.getElementById("yellowFloorPrice").textContent=(486*prices[0]+16*prices[1]).toFixed(3)+" $";document.getElementById("dismantleScraps").textContent=prices[0].toFixed(3).replace(".",",");document.getElementById("dismantleSteel").textContent=prices[1].toFixed(3).replace(".",",");document.querySelectorAll("[data-floor-quantity]").forEach(cell=>{cell.textContent=(Number(cell.dataset.floorQuantity)*prices[0]).toLocaleString("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3});});
- status.textContent=p.updatedAt?"Dernier relevé : "+new Date(p.updatedAt).toLocaleString("fr-FR"):"Prix lus dans la base commune";
+ status.textContent=p.updatedAt?"Dernier relevé : "+new Date(p.updatedAt).toLocaleString("fr-FR"):"Prix lus dans la base commune";status.textContent+=notice;
  }catch(e){status.textContent="Erreur : "+e.message;}finally{button.disabled=false;document.getElementById("refreshDismantle").disabled=false;document.getElementById("dismantleStatus").textContent=status.textContent;}
 }
-document.getElementById("refreshFloor").addEventListener("click",refreshFloor);document.getElementById("refreshDismantle").addEventListener("click",refreshFloor);
+document.getElementById("refreshFloor").addEventListener("click",()=>refreshFloor(true));document.getElementById("refreshDismantle").addEventListener("click",()=>refreshFloor(true));
 refreshFloor();
 </script><style>
 .market-row{display:grid;grid-template-columns: minmax(85px,1fr) minmax(75px,1fr) minmax(95px,1fr) 30px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.market-row:last-child{border:0}.market-track{height:5px;background:#354555;border-radius:5px;overflow:hidden}.market-fill{height:100%;background:var(--accent);width:0}.market-row button{padding:0;width:30px;height:29px;font-size:16px;line-height:1}.market-row strong{display:flex;align-items:center;gap:6px}.market-row strong svg{width:18px;height:18px;flex-shrink:0;fill:currentColor}.market-row button:disabled{opacity:.45;cursor:default}.market-date{font-size:11px;color:var(--muted)}.market-count{font-variant-numeric:tabular-nums}.market-heading{color:var(--muted);font-size:11px}.market-note{font-size:11px;color:var(--muted)}
