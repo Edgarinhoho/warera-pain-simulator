@@ -418,7 +418,7 @@ async function loadPlayer(userId,profile){
  const paths={weapon:"M3 8h18v5H12l-2 7H6l2-7H3z",helmet:"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z",chest:"M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z",pants:"M5 2h14l2 20h-7l-2-13-2 13H3Z",gloves:"M8 22L5 17 2 12Q1 9 4 9L7 12V4Q7 1 10 2V10 2Q12 0 14 2V10 4Q16 2 18 4V11 7Q21 5 22 8V16L19 22Z",boots:"M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z"};
  playerDetails.replaceChildren();
  const levelBadge=document.createElement("div");levelBadge.className="playerLevel";levelBadge.title="Niveau du joueur";
- levelBadge.innerHTML='<svg viewBox="0 0 52 52" width="48" height="48" aria-hidden="true"><path d="M26 4 46.9 15 46.9 37 26 48 5.1 37 5.1 15Z" fill="#261b38" stroke="#7952b4" stroke-width="4" stroke-linejoin="round"/><text x="26" y="26" dominant-baseline="central" text-anchor="middle" style="font-variant-numeric:tabular-nums;letter-spacing:0;text-anchor:middle;dominant-baseline:central" fill="#c6a9f0" font-size="21" font-weight="800"></text></svg>';
+ levelBadge.innerHTML='<svg viewBox="0 0 52 52" width="48" height="48" aria-hidden="true"><path d="M26 4 46.691 15 46.691 37 26 48 5.309 37 5.309 15Z" fill="#261b38" stroke="#7952b4" stroke-width="4" stroke-linejoin="round"/><text x="26" y="26" dominant-baseline="central" text-anchor="middle" style="font-variant-numeric:tabular-nums;letter-spacing:0;text-anchor:middle;dominant-baseline:central" fill="#c6a9f0" font-size="21" font-weight="800"></text></svg>';
  const levelText=levelBadge.querySelector("text");levelText.textContent=u.leveling?.level??"—";playerDetails.append(levelBadge);
  for(const [slot,name] of Object.entries(names)){
  const item=e[slot];if(!item)continue;
