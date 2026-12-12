@@ -70,7 +70,7 @@ gap:8px;
   </div>
 
   <div class="field" style="display:flex;align-items:center;gap:12px;margin:0">
-    <label for="bounty">Prime pour 1 000 dégâts ($)</label>
+    <label for="bounty">Prime pour 1 M de dégâts ($)</label>
     <input id="bounty" type="number" step="0.01" value="0.00" style="width:120px">
   </div>
 
@@ -263,7 +263,7 @@ function calculate(){
  const avgDamage=effectiveAttack*((1-precision)*.5+precision*(1+crit*get("critDamage")/100));
  const totalDamage=attacks*avgDamage;
 
- const bountyGain=totalDamage/1000*get("bounty");
+ const bountyGain=totalDamage/1000000*get("bounty");
  const greenGain=attacks*get("greenChance")/100*get("greenValue");
  const redGain=attacks*get("greenChance")/10000*get("redValue");
 
