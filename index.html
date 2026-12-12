@@ -75,7 +75,7 @@ $("Import").disabled=true;$("Status").textContent="Recherche…";p=null;$("Profi
 try{const q=$("Query").value.trim();if(!q)throw Error("Saisir un pseudo ou ID");let u;
 if(/^[a-f0-9]{24}$/i.test(q))u=await api("user.getUserById",{userId:q});else{const ids=await api("search.searchUsers",{searchText:q});if(!Array.isArray(ids))throw Error("Recherche invalide");for(const id of ids.slice(0,10)){if(typeof id!=="string")continue;const candidate=await api("user.getUserById",{userId:id});if(candidate.username?.toLowerCase()===q.toLowerCase()){u=candidate;break;}}}
 if(!u)throw Error("Pseudo exact introuvable");const k=u.skills;
-const values=[k?.health?.current,k?.health?.total,k?.health?.hourly,k?.hunger?.current,k?.hunger?.total,k?.hunger?.hourly,k?.armor?.totalAfterSoftCap,k?.dodge?.totalAfterSoftCap];if(values.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<0))throw Error("Caractéristiques manquantes");
+const values=[k?.health?.currentBarValue,k?.health?.total,k?.health?.hourlyBarRegen,k?.hunger?.currentBarValue,k?.hunger?.total,k?.hunger?.hourlyBarRegen,k?.armor?.totalAfterSoftCap,k?.dodge?.totalAfterSoftCap];if(values.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<0))throw Error("Caractéristiques manquantes");
 const [hp,max,hr,food,fmax,fr,armor,dodge]=values;
 if(max<=0||armor>=100||dodge>=100)throw Error("Caractéristiques hors limites");
 p={hp,max,hr,food,fr,end:u.buffs?.buffCodes?.includes("cocain")?(Date.parse(u.buffs.buffEndAt)||0):0};
