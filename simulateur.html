@@ -432,7 +432,7 @@ async function loadPlayer(userId,profile){
  playerDetails.append(tile);
  }
  playerDetails.hidden=false;
- const centerLevel=()=>{if(!levelText.isConnected)return;const b=levelText.getBBox();if(b.width&&b.height)levelText.setAttribute("transform",`translate(${26-b.x-b.width/2} ${26-b.y-b.height/2})`);};centerLevel();document.fonts?.ready.then(()=>{levelText.removeAttribute("transform");centerLevel();});
+ const centerLevel=()=>{if(!levelText.isConnected)return;levelText.removeAttribute("transform");const b=levelText.getBBox();const css=getComputedStyle(levelText);const ctx=document.createElement("canvas").getContext("2d");let dx=26-b.x-b.width/2;if(ctx){ctx.font=`${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;ctx.textAlign="center";const m=ctx.measureText(levelText.textContent);if(Number.isFinite(m.actualBoundingBoxLeft)&&Number.isFinite(m.actualBoundingBoxRight))dx=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;}if(b.width&&b.height)levelText.setAttribute("transform",`translate(${dx} ${26-b.y-b.height/2})`);};centerLevel();document.fonts?.ready.then(()=>{levelText.removeAttribute("transform");centerLevel();});
  playerStatus.textContent="OK";playerStatus.title="attack" in values?"Import réussi":"Import réussi — attaque sous malus à renseigner manuellement";
  playerDetails.title="Bonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune")+" | Prix et bonus bataille manuels";
  try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
