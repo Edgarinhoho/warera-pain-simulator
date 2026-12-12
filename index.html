@@ -68,14 +68,14 @@ gap:8px;
 async function refreshFloor(){
  const button=document.getElementById("refreshFloor"),status=document.getElementById("floorStatus");button.disabled=true;status.textContent="Récupération des prix...";
  try{
- const response=await fetch("https://api2.warera.io/trpc/tradingOrder.getTopOrdersPerItemCode",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({itemCodes:["scraps","steel"],limit:1})});
+ const response=await fetch("https://painsimulator-market.deathtroy.workers.dev/prices?block=materials",{cache:"no-store"});
  if(!response.ok)throw Error("HTTP "+response.status);
- const p=await response.json(),orders=p?.result?.data?.json??p?.result?.data??p?.data?.json??p?.data??p;
- const prices=["scraps","steel"].map(item=>{const values=(orders[item]?.sellOrders??[]).map(o=>Number(o.price));const v=Math.min(...values);if(!Number.isFinite(v)||v<=0)throw Error("Prix indisponible : "+item);return Number(v.toFixed(3));});
+ const p=await response.json();
+ const prices=["scraps","steel"].map(item=>{const v=Number(p.rows?.find(r=>r.code===item)?.averagePrice);if(!Number.isFinite(v)||v<=0)throw Error("Prix non relevé : "+item);return Number(v.toFixed(3));});
  document.getElementById("scrapsPrice").textContent=prices[0].toFixed(3);
  document.getElementById("steelPrice").textContent=prices[1].toFixed(3);
  document.getElementById("yellowFloorPrice").textContent=(486*prices[0]+16*prices[1]).toFixed(3)+" $";
- status.textContent="Prix actualisés le "+new Date().toLocaleString("fr-FR");
+ status.textContent=p.updatedAt?"Dernier relevé : "+new Date(p.updatedAt).toLocaleString("fr-FR"):"Prix lus dans la base commune";
  }catch(e){status.textContent="Erreur : "+e.message;}finally{button.disabled=false;}
 }
 document.getElementById("refreshFloor").addEventListener("click",refreshFloor);
@@ -118,7 +118,7 @@ async function load(s,refresh=false){
  const pct=total?100*priced.length/total:0;
  s.count.textContent=total?priced.length+"/"+total+" · "+Math.round(pct)+" %":"—";
  s.fill.style.width=pct+"%";s.note.textContent=provisional?provisional+" provisoire"+(provisional>1?"s":""):"";
- s.updated=Number(d.updatedAt)||0;
+ s.updated=Number(d.updatedAt)||0;if(s.key==="materials"&&refresh)refreshFloor();
  if(Array.isArray(d.errors)&&d.errors.length)s.error=d.errors.length+" erreur(s)";
  else if(d.status==="error")s.error="Échec";
  }catch(e){s.error=e.message;}finally{s.busy=false;tick(s);}
