@@ -47,43 +47,44 @@ gap:8px;
 <div class="toolbar"><input id="cpQuery" placeholder="Pseudo ou ID" aria-label="Pseudo ou ID" style="background:#0f1720;color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0;flex:1"><button id="cpImport">Importer joueur</button></div>
 <p class="hint" id="cpStatus" role="status">Importer un profil pour calculer le potentiel.</p>
 <div id="cpProfile" class="results" hidden><div class="result"><span>❤️ Santé</span><strong id="cpHealth"></strong></div><div class="result"><span>🍴 Faim</span><strong id="cpHunger"></strong></div><div class="result"><span>Boost restant</span><strong id="cpBoost"></strong></div></div>
-<div class="field"><label for="cpHits">Frappes sous boost</label><input id="cpHits" type="number" min="1" step="1"></div>
 <div class="field"><label for="cpDamage">Dégâts sous boost (M)</label><input id="cpDamage" type="text" inputmode="decimal"></div>
-<div class="field"><label for="cpCost">PV perdus / frappe (moy.)</label><div class="cpStepper"><input id="cpCost" value="2,9" type="text" inputmode="decimal" style="width:100%"><div class="cpArrows"><button type="button" id="cpUp" aria-label="Augmenter de 0,1">▴</button><button type="button" id="cpDown" aria-label="Diminuer de 0,1">▾</button></div></div></div>
 <div class="field"><label id="cpFoodLabel">Nourriture</label><div class="foodChoices" role="group" aria-labelledby="cpFoodLabel"><button type="button" data-food="bread" aria-label="Pain" title="Pain" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill='#dba35d' d='M2 15C2 8 9 3 17 4c7 1 7 8 2 13-5 5-17 5-17-2Z'/><path stroke='#fff0c4' stroke-width='2' stroke-linecap='round' d='m7 9 3 3m2-6 3 3m2-3 3 3'/></svg></button><button type="button" data-food="steak" aria-label="Steak" title="Steak" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill='#e9b5a1' d='M2 12C2 5 10 2 17 4c6 2 8 9 3 14-5 5-10 0-14 1-3 0-4-3-4-7Z'/><path fill='#a83f43' d='M5 12C5 6 12 5 17 7c5 2 4 7 1 9-4 3-7-2-10 0-2 1-3-2-3-4Z'/><path stroke='#f4c8ad' stroke-width='1.5' d='m10 8 4 7'/></svg></button><button type="button" data-food="fish" aria-label="Poisson" title="Poisson" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill='#d9a36b' d='M2 12C7 3 15 4 19 10l5-4v12l-5-4C15 20 7 21 2 12Z'/><circle cx='7' cy='10' r='1.4' fill='#26313d'/><path stroke='#805b3b' stroke-width='1.5' d='m12 7-2 10m5-9-2 8'/></svg></button></div><select id="cpFood" hidden style="display:none"><option value=".10">Pain</option><option value=".15">Steak</option><option value=".20">Poisson cuit</option></select></div>
-<div class="results"><div class="result"><span>Dégâts moyens / frappe</span><strong id="cpAverage">—</strong></div><div class="result"><span>Potentiel immédiat</span><strong class="positive" id="cpNow">—</strong></div><div class="result"><span>Potentiel jusqu’à la fin du boost</span><strong class="positive" id="cpFuture">—</strong></div></div>
-<p class="hint">Estimation : frappes et dégâts saisis pour le boost en cours, nourriture disponible sans limite, régénération utilisée sans débordement. PV perdus hors esquive : 2,9 par défaut, modifiables. L’esquive importée réduit automatiquement la consommation moyenne de PV. Actualiser le profil après avoir combattu.</p></section>
+<div class="results"><div class="result"><span>Potentiel immédiat</span><strong class="positive" id="cpNow">—</strong></div><div class="result"><span>Potentiel jusqu’à la fin du boost</span><strong class="positive" id="cpFuture">—</strong></div></div>
+<p class="hint">Modèle empirique : 55 % du potentiel à réserves pleines, 45 % via la régénération sur 8 h. Départ santé et faim pleines, même nourriture et rendement constant, sans perte de régénération. Actualiser le profil et les dégâts ensemble après avoir combattu.</p></section>
 <script>
 (()=>{
 const $=id=>document.getElementById("cp"+id),fmt=n=>Math.round(n).toLocaleString("fr-FR"),num=n=>Number(n).toLocaleString("fr-FR",{maximumFractionDigits:2});let p=null;
 async function api(method,input){const res=await fetch("https://api2.warera.io/trpc/"+method+"?input="+encodeURIComponent(JSON.stringify(input)),{cache:"no-store",credentials:"omit"});if(!res.ok)throw Error("HTTP "+res.status);const j=await res.json();const d=j.result?.data?.json??j.result?.data;if(d==null)throw Error("Réponse API vide");return d;}
 function calc(){
-const hits=Number($("Hits").value),damage=Number($("Damage").value.replace(",", "."))*1000000,cost=Number($("Cost").value.replace(",", ".")),rate=Number($("Food").value);
-const valid=Number.isInteger(hits)&&hits>0&&$("Damage").value!==""&&Number.isFinite(damage)&&damage>=0;
-$("Average").textContent=valid?fmt(damage/hits):"—";
+const damage=Number($("Damage").value.replace(",", ".")),rate=Number($("Food").value);
 for(const id of ["Now","Future"])$(id).textContent="—";
 if(!p)return;
-const sec=Math.max(0,Math.floor((p.end-Date.now())/1000)),hours=sec/3600;
+const sec=Math.max(0,Math.floor((p.end-Date.now())/1000));
 $("Boost").textContent=sec?Math.floor(sec/3600)+" h "+Math.floor(sec%3600/60)+" min "+sec%60+" s":"Aucun boost actif";
-if(!valid||!Number.isFinite(cost)||cost<=0)return;
-const estimate=h=>Math.floor((p.hp+h*p.hr+Math.floor(p.food+h*p.fr)*p.max*rate)/(cost*(1-p.dodge/100)))*damage/hits;
-const millions=n=>num(n/1000000)+" M";const now=estimate(0);$("Now").textContent="+"+millions(now);
-if(sec){const future=estimate(hours);$("Future").textContent="+"+millions(future);}
+if(!sec||!$("Damage").value.trim()||!Number.isFinite(damage)||damage<=0)return;
+const hours=Math.min(8,Math.max(0,(p.end-p.at)/3600000));
+const full=p.max+p.fmax*p.max*rate;
+const reserve=.55*(p.hp+p.food*p.max*rate)/full;
+const consumed=.55+.45*(8-hours)/8-reserve;
+if(consumed<=0.000001)return;
+const total=damage/consumed;
+$("Now").textContent="+"+num(total*reserve)+" M";
+$("Future").textContent="+"+num(total*(reserve+.45*hours/8))+" M";
 }
 async function load(){
 $("Import").disabled=true;$("Status").textContent="Recherche…";p=null;$("Profile").hidden=true;calc();
 try{const q=$("Query").value.trim();if(!q)throw Error("Saisir un pseudo ou ID");let u;
 if(/^[a-f0-9]{24}$/i.test(q))u=await api("user.getUserById",{userId:q});else{const ids=await api("search.searchUsers",{searchText:q});if(!Array.isArray(ids))throw Error("Recherche invalide");for(const id of ids.slice(0,10)){if(typeof id!=="string")continue;const candidate=await api("user.getUserById",{userId:id});if(candidate.username?.toLowerCase()===q.toLowerCase()){u=candidate;break;}}}
 if(!u)throw Error("Pseudo exact introuvable");const k=u.skills;
-const values=[k?.health?.currentBarValue,k?.health?.total,k?.health?.hourlyBarRegen,k?.hunger?.currentBarValue,k?.hunger?.total,k?.hunger?.hourlyBarRegen,k?.armor?.totalAfterSoftCap,k?.dodge?.totalAfterSoftCap];if(values.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<0))throw Error("Caractéristiques manquantes");
-const [hp,max,hr,food,fmax,fr,armor,dodge]=values;
-if(max<=0||armor>=100||dodge>=100)throw Error("Caractéristiques hors limites");
-p={hp,max,hr,food,fr,dodge,end:u.buffs?.buffCodes?.includes("cocain")?(Date.parse(u.buffs.buffEndAt)||0):0};
+const values=[k?.health?.currentBarValue,k?.health?.total,k?.health?.hourlyBarRegen,k?.hunger?.currentBarValue,k?.hunger?.total,k?.hunger?.hourlyBarRegen];if(values.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<0))throw Error("Caractéristiques manquantes");
+const [hp,max,hr,food,fmax,fr]=values;
+if(max<=0||fmax<=0)throw Error("Caractéristiques hors limites");
+p={hp,max,hr,food,fmax,fr,at:Date.now(),end:u.buffs?.buffCodes?.includes("cocain")?(Date.parse(u.buffs.buffEndAt)||0):0};
 $("Health").textContent=num(hp)+" / "+num(max)+" · +"+num(hr)+"/h";$("Hunger").textContent=num(food)+" / "+num(fmax)+" · +"+num(fr)+"/h";
 $("Profile").hidden=false;$("Status").textContent=u.username+" · Profil actualisé à "+new Date().toLocaleTimeString("fr-FR");calc();
 }catch(e){$("Status").textContent="Import impossible : "+e.message;}finally{$("Import").disabled=false;}
 }
-for(const id of ["Damage","Cost"])$(id).addEventListener("input",()=>{$(id).value=$(id).value.replace(/\./g,",");});$("Cost").addEventListener("keydown",e=>{if(!["ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();const n=Number($("Cost").value.replace(",","."));$("Cost").value=Math.max(.1,(Number.isFinite(n)?n:0)+(e.key==="ArrowUp"?.1:-.1)).toFixed(1).replace(".",",");calc();});document.querySelectorAll("#combatPotential [data-food]").forEach(b=>b.addEventListener("click",()=>{$("Food").value=({bread:".10",steak:".15",fish:".20"})[b.dataset.food];document.querySelectorAll("#combatPotential [data-food]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));calc();}));for(const [id,key] of [["Up","ArrowUp"],["Down","ArrowDown"]])$(id).onclick=()=>{$("Cost").dispatchEvent(new KeyboardEvent("keydown",{key,cancelable:true}));};$("Import").onclick=load;$("Query").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("Import").disabled)load();});for(const id of ["Hits","Damage","Cost","Food"])$(id).addEventListener("input",calc);setInterval(calc,1000);
+$("Damage").addEventListener("input",()=>{$("Damage").value=$("Damage").value.replace(/\./g,",");});document.querySelectorAll("#combatPotential [data-food]").forEach(b=>b.addEventListener("click",()=>{$("Food").value=({bread:".10",steak:".15",fish:".20"})[b.dataset.food];document.querySelectorAll("#combatPotential [data-food]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));calc();}));$("Import").onclick=load;$("Query").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("Import").disabled)load();});for(const id of ["Damage","Food"])$(id).addEventListener("input",calc);setInterval(calc,1000);
 })();
 </script>
 <div style="margin:16px 0;padding:14px;border:1px solid #ccc;border-radius:8px">
