@@ -58,6 +58,7 @@ gap:8px;
   <a href="./index.html" aria-current="page">Simulateur</a>
   <a href="./marche.html">Opti Armure &amp; Esquive</a>
   <a href="./painsimulator-market.html">Rapport qualité/prix</a>
+<a href="./tableau-de-bord.html">Tableau de bord</a>
 </nav>
 
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0">
@@ -92,27 +93,6 @@ gap:8px;
   <button id="updatePrices">Actualiser les valeurs marchandes</button>
   <span id="priceStatus" class="hint">Prix non actualisés</span>
 </div>
-<div style="margin:16px 0;padding:14px;border:1px solid #ccc;border-radius:8px">
-  <h3 style="margin:0 0 12px">Prix plancher équipement jaune</h3>
-
-  <div style="display:flex;flex-wrap:wrap;gap:20px">
-    <div>
-      <small>Ferraille (486 unités)</small>
-      <div id="scrapsPrice">—</div>
-    </div>
-
-    <div>
-      <small>Acier (16 unités)</small>
-      <div id="steelPrice">—</div>
-    </div>
-  </div>
-
-  <div style="margin-top:12px;padding-top:10px;border-top:1px solid #ccc">
-    <small>Prix plancher calculé</small>
-    <div id="yellowFloorPrice" style="font-size:24px;font-weight:bold">—</div>
-  </div>
-</div>
-  
 <section class="card">
 <h2>Compétences</h2>
 <div class="threecol">
@@ -343,9 +323,7 @@ document.getElementById("updatePrices").addEventListener("click", async () => {
       "cookedFish",
       "lightAmmo",
       "case1",
-"case2",
-"scraps",
-"steel"
+"case2"
     ];
 
     const response = await fetch(
@@ -381,9 +359,7 @@ document.getElementById("updatePrices").addEventListener("click", async () => {
   fishPrice: "cookedFish",
   ammo: "lightAmmo",
   greenValue: "case1",
-  redValue: "case2",
-  scrapsPrice: "scraps",
-  steelPrice: "steel"
+  redValue: "case2"
 };
 
     for (const [field, item] of Object.entries(mapping)) {
@@ -403,19 +379,8 @@ document.getElementById("updatePrices").addEventListener("click", async () => {
 
     const element = document.getElementById(field);
 
-if (field === "scrapsPrice" || field === "steelPrice") {
-  element.textContent = bestAsk.toFixed(3);
-} else {
-  element.value = bestAsk.toFixed(3);
-}
+element.value = bestAsk.toFixed(3);
     }
-const scraps = Number(document.getElementById("scrapsPrice").textContent);
-const steel = Number(document.getElementById("steelPrice").textContent);
-
-const yellowFloor = (486 * scraps) + (16 * steel);
-
-document.getElementById("yellowFloorPrice").textContent =
-  yellowFloor.toFixed(3) + " $";
     calculate();
 
     status.textContent =
