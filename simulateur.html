@@ -45,7 +45,7 @@ gap:8px;
 @media(max-width:390px){main{padding:14px 10px}.card{padding:13px}.field{grid-template-columns:minmax(0,1fr) 105px;gap:8px}}
 #playerDetails:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.playerEquip{width:58px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--rarity);border-radius:7px;color:var(--rarity);background:color-mix(in srgb,var(--rarity) 13%,#10151d);font-size:12px;font-weight:700;line-height:1.15}.playerEquip svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
 </style>
-<style>.site-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;padding:12px 18px;margin:0;border-bottom:1px solid #354555;background:#10151d;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.site-nav a{display:inline-block;padding:9px 13px;border:1px solid #354555;border-radius:9px;background:#202d3b;color:#edf3f8;text-decoration:none}.site-nav a:hover,.site-nav a:focus-visible{border-color:#7cc7a3;color:#7cc7a3}</style></head>
+<style>.site-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;padding:12px 18px;margin:0;border-bottom:1px solid #354555;background:#10151d;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.site-nav a{display:inline-block;padding:9px 13px;border:1px solid #354555;border-radius:9px;background:#202d3b;color:#edf3f8;text-decoration:none}.site-nav a:hover,.site-nav a:focus-visible{border-color:#7cc7a3;color:#7cc7a3}</style><style>.playerLevel{display:flex;align-items:center;justify-content:center;width:58px;min-height:64px;flex-shrink:0}#playerStatus{color:var(--accent);font-weight:700}</style></head>
 <body>
 <nav class="site-nav" aria-label="Navigation principale"><a href="./index.html">Tableau de Bord</a></nav>
 
@@ -80,9 +80,10 @@ gap:8px;
 <button id="importPlayer" style="padding:9px 14px">Importer joueur</button>
 <input id="playerQuery" type="text" aria-label="Pseudo ou identifiant" autocomplete="off" style="width:180px;max-width:45%;text-align:left">
 <span tabindex="0" aria-label="Importation facultative. Les champs restent modifiables." title="Importation facultative. Les champs restent modifiables." style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;box-sizing:border-box;border:1px solid currentColor;border-radius:50%;font-size:12px;font-weight:700;opacity:.75;cursor:help;flex-shrink:0">!</span>
+<span id="playerStatus" class="hint" role="status" style="margin:0"></span>
 </div>
 <select id="playerChoice" hidden aria-label="Choisir un joueur"></select>
-<p id="playerStatus" class="hint" role="status"></p>
+
 <div id="playerDetails" hidden></div>
 </section>
 <div class="toolbar">
@@ -416,6 +417,9 @@ async function loadPlayer(userId,profile){
  const maxima={weapon:[40,60,90,130,170,300],helmet:[15,30,50,90,110,150],chest:[5,10,15,30,50,70],pants:[5,10,15,30,50,70],gloves:[5,10,15,25,40,60],boots:[5,10,15,25,40,60]};
  const paths={weapon:"M3 8h18v5H12l-2 7H6l2-7H3z",helmet:"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z",chest:"M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z",pants:"M5 2h14l2 20h-7l-2-13-2 13H3Z",gloves:"M5 12V6h3v5-8h3v8-7h3v8-5h3v9l-3 5H8l-5-8z",boots:"M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z"};
  playerDetails.replaceChildren();
+ const levelBadge=document.createElement("div");levelBadge.className="playerLevel";levelBadge.title="Niveau du joueur";
+ levelBadge.innerHTML='<svg viewBox="0 0 52 58" width="48" height="54" aria-hidden="true"><path d="M26 4 46 15 46 43 26 54 6 43 6 15Z" fill="#261b38" stroke="#7952b4" stroke-width="4" stroke-linejoin="round"/><text x="26" y="30" dominant-baseline="central" text-anchor="middle" fill="#c6a9f0" font-size="21" font-weight="800"></text></svg>';
+ levelBadge.querySelector("text").textContent=u.leveling?.level??"—";playerDetails.append(levelBadge);
  for(const [slot,name] of Object.entries(names)){
  const item=e[slot];if(!item)continue;
  const rarity=slot==="weapon"?weapons[item.code]:Number(item.code?.slice(-1))-1;
@@ -428,7 +432,7 @@ async function loadPlayer(userId,profile){
  playerDetails.append(tile);
  }
  playerDetails.hidden=false;
- playerStatus.textContent=u.username+" · Niv. "+u.leveling?.level+("attack" in values?"":" · Attaque sous malus manuelle");
+ playerStatus.textContent="OK";playerStatus.title="attack" in values?"Import réussi":"Import réussi — attaque sous malus à renseigner manuellement";
  playerDetails.title="Bonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune")+" | Prix et bonus bataille manuels";
  try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
  calculate();
