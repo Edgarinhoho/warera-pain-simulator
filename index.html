@@ -51,7 +51,7 @@ gap:8px;
 <div class="field"><label for="cpDamage">Dégâts sous boost (M)</label><input id="cpDamage" type="number" min="0" step="any"></div>
 <div class="field"><label for="cpCost">PV perdus / frappe (moy.)</label><input id="cpCost" type="number" min="0.1" step="0.1"></div>
 <div class="field"><label for="cpFood">Nourriture</label><select id="cpFood"><option value=".10">🍞 Pain</option><option value=".15">🥩 Steak</option><option value=".20">🐟 Poisson cuit</option></select></div>
-<div class="results"><div class="result"><span>Dégâts moyens / frappe</span><strong id="cpAverage">—</strong></div><div class="result"><span>Potentiel immédiat</span><strong class="positive" id="cpNow">—</strong></div><div class="result"><span>Total avec dégâts réalisés</span><strong id="cpNowTotal">—</strong></div><div class="result"><span>Potentiel jusqu’à la fin du boost</span><strong class="positive" id="cpFuture">—</strong></div><div class="result"><span>Total estimé en fin de boost</span><strong id="cpFutureTotal">—</strong></div></div>
+<div class="results"><div class="result"><span>Dégâts moyens / frappe</span><strong id="cpAverage">—</strong></div><div class="result"><span>Potentiel immédiat</span><strong class="positive" id="cpNow">—</strong></div><div class="result"><span>Potentiel jusqu’à la fin du boost</span><strong class="positive" id="cpFuture">—</strong></div></div>
 <p class="hint">Estimation : frappes et dégâts saisis pour le boost en cours, nourriture disponible sans limite, régénération utilisée sans débordement. PV/frappe estimés à partir de l’armure et de l’esquive, modifiables. Actualiser le profil après avoir combattu.</p></section>
 <script>
 (()=>{
@@ -61,14 +61,14 @@ function calc(){
 const hits=Number($("Hits").value),damage=Number($("Damage").value)*1000000,cost=Number($("Cost").value),rate=Number($("Food").value);
 const valid=Number.isInteger(hits)&&hits>0&&$("Damage").value!==""&&Number.isFinite(damage)&&damage>=0;
 $("Average").textContent=valid?fmt(damage/hits):"—";
-for(const id of ["Now","NowTotal","Future","FutureTotal"])$(id).textContent="—";
+for(const id of ["Now","Future"])$(id).textContent="—";
 if(!p)return;
 const sec=Math.max(0,Math.floor((p.end-Date.now())/1000)),hours=sec/3600;
 $("Boost").textContent=sec?Math.floor(sec/3600)+" h "+Math.floor(sec%3600/60)+" min "+sec%60+" s":"Aucun boost actif";
 if(!valid||!Number.isFinite(cost)||cost<=0)return;
 const estimate=h=>Math.floor((p.hp+h*p.hr+Math.floor(p.food+h*p.fr)*p.max*rate)/cost)*damage/hits;
-const millions=n=>num(n/1000000)+" M";const now=estimate(0);$("Now").textContent="+"+millions(now);$("NowTotal").textContent=millions(damage+now);
-if(sec){const future=estimate(hours);$("Future").textContent="+"+millions(future);$("FutureTotal").textContent=millions(damage+future);}
+const millions=n=>num(n/1000000)+" M";const now=estimate(0);$("Now").textContent="+"+millions(now);
+if(sec){const future=estimate(hours);$("Future").textContent="+"+millions(future);}
 }
 async function load(){
 $("Import").disabled=true;$("Status").textContent="Recherche…";p=null;$("Profile").hidden=true;calc();
