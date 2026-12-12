@@ -316,43 +316,10 @@ document.getElementById("updatePrices").addEventListener("click", async () => {
   status.textContent = "Récupération des prix...";
 
   try {
-    const itemCodes = [
-      "bread",
-      "steak",
-      "cookedFish",
-      "lightAmmo",
-      "case1",
-"case2"
-    ];
-
-    const response = await fetch(
-  "https://api2.warera.io/trpc/tradingOrder.getTopOrdersPerItemCode",
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-  itemCodes,
-  limit: 1
-})
-  }
-);
-    if (!response.ok) {
-      const details = await response.text();
-      throw new Error("HTTP " + response.status + " : " + details);
-    }
-
-    const payload = await response.json();
-
-    const orders =
-      payload?.result?.data?.json ??
-      payload?.result?.data ??
-      payload?.data?.json ??
-      payload?.data ??
-      payload;
-
-    const mapping = {
+    const results=await Promise.allSettled(["food","ammo","cases"].map(async block=>{const r=await fetch("https://painsimulator-market.deathtroy.workers.dev/prices?block="+block,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return r.json();}));
+ const rows=results.flatMap(r=>r.status==="fulfilled"?r.value.rows||[]:[]);
+ const missing=[];
+ const mapping = {
   breadPrice: "bread",
   steakPrice: "steak",
   fishPrice: "cookedFish",
@@ -362,28 +329,16 @@ document.getElementById("updatePrices").addEventListener("click", async () => {
 };
 
     for (const [field, item] of Object.entries(mapping)) {
-      const sellOrders = orders[item]?.sellOrders || [];
-
-      if (sellOrders.length === 0) {
-        throw new Error("Aucune offre de vente disponible pour " + item);
-      }
-
-      const bestAsk = Math.min(
-        ...sellOrders.map(order => Number(order.price))
-      );
-
-      if (!Number.isFinite(bestAsk)) {
-        throw new Error("Prix invalide pour " + item);
-      }
-
-    const element = document.getElementById(field);
+      const bestAsk=Number(rows.find(r=>r.code===item)?.averagePrice);
+ if(!Number.isFinite(bestAsk)||bestAsk<=0){missing.push(item);continue;}
+ const element = document.getElementById(field);
 
 element.value = bestAsk.toFixed(3);
     }
     calculate();
 
     status.textContent =
-      "Prix auto actualisés le " + new Date().toLocaleString("fr-FR");
+      missing.length?"Prix non relevés (valeurs conservées) : "+missing.join(", "):"Prix lus dans la base commune";
 
   } catch (error) {
     console.error("Erreur actualisation des prix :", error);
@@ -458,16 +413,8 @@ async function loadPlayer(userId,profile){
  function marketRead(path){if(!priceCache.has(path))priceCache.set(path,fetch("https://painsimulator-market.deathtroy.workers.dev"+path,{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("Prix indisponible");return r.json();}).catch(()=>null));return priceCache.get(path);}
  async function equipmentPrice(slot,item,rarity){
  const key=statKeys[slot],value=item.skills?.[key];
- if(slot==="chest"||slot==="pants"||slot==="boots"){
- const d=await marketRead(slot==="boots"?"/boots":"/armor");
- const row=d?.rows?.find(r=>r.code===item.code&&Number(r[key]??r.stats?.[key])===Number(value));
- if(row?.averagePrice!=null&&Number(row.averagePrice)>0)return row;
- }
- if(rarity<3)return null;
- const d=await marketRead("/market?rarity="+["common","uncommon","rare","epic","legendary","mythic"][rarity]);
- const group=d?.items?.find(r=>r.code===item.code);
- const rows=slot==="weapon"?group?.groups?.find(g=>Number(g.criticalChance)===Number(item.skills?.criticalChance))?.rows:group?.rows;
- return rows?.find(r=>Number(r.stats?.[key])===Number(value))??null;
+ const d=await marketRead("/prices?block="+(slot==="weapon"?"weapons":slot));
+ return d?.rows?.find(r=>r.code===item.code&&Number(r.stats?.[key]??r[key])===Number(value)&&(slot!=="weapon"||Number(r.stats?.criticalChance??r.criticalChance)===Number(item.skills?.criticalChance)))??null;
  }
  function renderEquipment(){
  playerDetails.replaceChildren();
