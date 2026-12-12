@@ -45,8 +45,10 @@ gap:8px;
 @media(max-width:390px){main{padding:14px 10px}.card{padding:13px}.field{grid-template-columns:minmax(0,1fr) 105px;gap:8px}}
 #playerDetails:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.playerEquip{width:58px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px solid var(--rarity);border-radius:7px;color:var(--rarity);background:color-mix(in srgb,var(--rarity) 13%,#10151d);font-size:12px;font-weight:700;line-height:1.15}.playerEquip svg{width:24px;height:24px;fill:currentColor;margin-bottom:3px}
 </style>
-</head>
+<style>.site-nav{display:flex;align-items:center;gap:9px;flex-wrap:wrap;width:100%;padding:12px 18px;margin:0;border-bottom:1px solid #354555;background:#10151d;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}.site-nav a{display:inline-block;padding:9px 13px;border:1px solid #354555;border-radius:9px;background:#202d3b;color:#edf3f8;text-decoration:none}.site-nav a:hover,.site-nav a:focus-visible{border-color:#7cc7a3;color:#7cc7a3}</style></head>
 <body>
+<nav class="site-nav" aria-label="Navigation principale"><a href="./index.html">Tableau de Bord</a></nav>
+
 <main>
 <header>
   <h1>Rentabilité prise de nourriture sous malus</h1>
@@ -54,7 +56,7 @@ gap:8px;
   <div class="netbox"><small>Bénéfice net estimé par aliment consommé sous malus</small><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span tabindex="0" aria-label="Le bénéfice calculé ne prend pas compte les éventuels butins de bataille" title="Le bénéfice calculé ne prend pas compte les éventuels butins de bataille" style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;box-sizing:border-box;border:1px solid currentColor;border-radius:50%;font-size:12px;font-weight:700;opacity:.75;cursor:help;flex-shrink:0">!</span><div class="net" id="topNet">—</div></div></div>
 </header>
 
-<nav class="navbar" aria-label="Navigation principale"><a href="./index.html">Tableau de Bord</a></nav>
+
 
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0">
 
