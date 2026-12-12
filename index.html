@@ -44,7 +44,7 @@ gap:8px;
 <main><header><h1>Tableau de Bord</h1></header>
 
 <div style="margin:16px 0;padding:14px;border:1px solid #ccc;border-radius:8px">
-  <h3 style="margin:0 0 12px">Prix plancher équipement jaune</h3>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><h3 style="margin:0">Prix plancher équipement jaune</h3><button id="refreshFloor" style="padding:6px 10px;font-size:12px">Actualiser les prix</button></div>
 
   <div style="display:flex;flex-wrap:wrap;gap:20px">
     <div>
@@ -62,8 +62,8 @@ gap:8px;
     <small>Prix plancher calculé</small>
     <div id="yellowFloorPrice" style="font-size:24px;font-weight:bold">—</div>
   </div>
+<div id="floorStatus" class="hint" role="status"></div>
 </div>
-<div class="toolbar"><button id="refreshFloor">Actualiser les prix</button><span id="floorStatus" class="hint" role="status"></span></div>
 <script>
 async function refreshFloor(){
  const button=document.getElementById("refreshFloor"),status=document.getElementById("floorStatus");button.disabled=true;status.textContent="Récupération des prix...";
