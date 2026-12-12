@@ -78,10 +78,10 @@ gap:8px;
 
 </div>
 <section class="card">
-<h2>Importer un joueur</h2>
+<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0">Importer un joueur</h2><span class="hint" style="margin:0">Importation facultative. Les champs restent modifiables.</span></div>
 <div class="field" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap"><label for="playerQuery">Pseudo :</label><input id="playerQuery" type="text" autocomplete="off" style="width:180px;max-width:45%;text-align:left"><button id="importPlayer" style="padding:9px 14px">Importer</button></div>
 <select id="playerChoice" hidden aria-label="Choisir un joueur"></select>
-<p id="playerStatus" class="hint" role="status">Importation facultative. Les champs restent modifiables.</p>
+<p id="playerStatus" class="hint" role="status"></p>
 <div id="playerDetails" hidden></div>
 </section>
 <div class="toolbar">
