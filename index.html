@@ -80,4 +80,49 @@ async function refreshFloor(){
 }
 document.getElementById("refreshFloor").addEventListener("click",refreshFloor);
 refreshFloor();
+</script><style>
+.market-row{display:grid;grid-template-columns: minmax(85px,1fr) minmax(75px,1fr) minmax(95px,1fr) 38px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.market-row:last-child{border:0}.market-track{height:5px;background:#354555;border-radius:5px;overflow:hidden}.market-fill{height:100%;background:var(--accent);width:0}.market-row button{padding:5px;font-size:19px}.market-row button:disabled{opacity:.45;cursor:default}.market-date{font-size:11px;color:var(--muted)}.market-count{font-variant-numeric:tabular-nums}.market-heading{color:var(--muted);font-size:11px}.market-note{font-size:11px;color:var(--muted)}
+</style>
+<section class="card" aria-labelledby="marketTitle"><h2 id="marketTitle">▤ BASE DE DONNÉES — MARCHÉ</h2>
+<div class="market-row market-heading"><span>Catégorie</span><span>Couverture</span><span>Actualisation</span><span></span></div><div id="marketBlocks"></div>
+<p class="hint">Actualisation indépendante par catégorie · 15 min entre deux actualisations d’un même bloc.</p><p class="hint">Couverture : prix disponibles / références. Les prix provisoires sont comptés séparément.</p></section>
+<script>
+(()=>{
+const base="https://painsimulator-market.deathtroy.workers.dev";
+const defs=[["weapons","⚔","Armes"],["helmets","◈","Casques"],["chest","▣","Gilets"],["pants","▥","Pantalons"],["gloves","✋","Gants"],["boots","▰","Bottes"],["food","🍴","Nourriture"],["ammo","◎","Munitions"],["cases","▧","Caisses"],["materials","▱","Matériaux"]];
+const root=document.getElementById("marketBlocks"), states=[];
+for(const [key,icon,name] of defs){
+ const row=document.createElement("div");row.className="market-row";
+ row.innerHTML='<strong></strong><div><div class="market-count">—</div><div class="market-track"><div class="market-fill"></div></div><div class="market-note"></div></div><div class="market-date" role="status">Chargement…</div><button type="button">↻</button>';
+ row.firstElementChild.textContent=icon+" "+name;
+ const s={key,row,count:row.querySelector(".market-count"),fill:row.querySelector(".market-fill"),note:row.querySelector(".market-note"),date:row.querySelector(".market-date"),button:row.querySelector("button"),next:0,updated:0,busy:false,error:""};
+ s.button.setAttribute("aria-label","Actualiser "+name);s.button.title="Actualiser "+name;s.button.onclick=()=>load(s,true);root.append(row);states.push(s);
+}
+function tick(s){
+ const left=Math.max(0,Math.ceil((s.next-Date.now())/1000));
+ s.button.disabled=s.busy||left>0;
+ if(s.busy){s.date.textContent="Chargement…";return;}
+ const date=s.updated?new Date(s.updated).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"Aucun relevé";
+ s.date.textContent=date+(left?" · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"")+(s.error?" · "+s.error:"");
+}
+async function load(s,refresh=false){
+ if(s.busy)return;s.busy=true;s.error="";tick(s);
+ try{
+ const res=await fetch(base+(refresh?"/prices/refresh":"/prices")+"?block="+encodeURIComponent(s.key),{method:refresh?"POST":"GET",cache:"no-store"});
+ const d=await res.json();
+ if(Number.isFinite(Number(d.nextUpdateAt)))s.next=Number(d.nextUpdateAt);
+ if(!res.ok)throw Error("HTTP "+res.status);
+ if(!Array.isArray(d.rows))throw Error("Format non reconnu");
+ const total=d.rows.length, priced=d.rows.filter(r=>r.averagePrice!=null&&Number.isFinite(Number(r.averagePrice))&&Number(r.averagePrice)>0), provisional=priced.filter(r=>r.provisional===true).length;
+ const pct=total?100*priced.length/total:0;
+ s.count.textContent=total?priced.length+"/"+total+" · "+Math.round(pct)+" %":"—";
+ s.fill.style.width=pct+"%";s.note.textContent=provisional?provisional+" provisoire"+(provisional>1?"s":""):"";
+ s.updated=Number(d.updatedAt)||0;
+ if(Array.isArray(d.errors)&&d.errors.length)s.error=d.errors.length+" erreur(s)";
+ else if(d.status==="error")s.error="Échec";
+ }catch(e){s.error=e.message;}finally{s.busy=false;tick(s);}
+}
+(async()=>{for(const s of states)await load(s);})();
+setInterval(()=>states.forEach(tick),1000);
+})();
 </script></main></body></html>
