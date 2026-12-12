@@ -76,6 +76,14 @@ gap:8px;
   </div>
 
 </div>
+<section class="card">
+<h2>Importer un joueur</h2>
+<div class="field"><label for="playerQuery">Pseudo ou identifiant</label><input id="playerQuery" type="text" autocomplete="off"></div>
+<button id="importPlayer">Importer</button>
+<select id="playerChoice" hidden aria-label="Choisir un joueur"></select>
+<p id="playerStatus" class="hint" role="status">Importation facultative. Les champs restent modifiables.</p>
+<pre id="playerDetails" style="white-space:pre-wrap;font:inherit" hidden></pre>
+</section>
 <div class="toolbar">
   <button id="reset">Réinitialiser les valeurs</button>
   <button id="updatePrices">Actualiser les valeurs marchandes</button>
@@ -415,6 +423,53 @@ document.getElementById("yellowFloorPrice").textContent =
     status.textContent = "Erreur : " + error.message;
   }
 });
+
+const playerQuery=document.getElementById("playerQuery"), playerChoice=document.getElementById("playerChoice"), playerStatus=document.getElementById("playerStatus"), playerDetails=document.getElementById("playerDetails"), importButton=document.getElementById("importPlayer");
+try{playerQuery.value=localStorage.getItem("pain:playerQuery")||"";}catch{}
+async function playerApi(method,input){
+ const response=await fetch("https://api2.warera.io/trpc/"+method+"?input="+encodeURIComponent(JSON.stringify(input)),{cache:"no-store"});
+ if(!response.ok)throw Error("HTTP "+response.status);
+ const payload=await response.json();
+ if(payload.error)throw Error(payload.error.message||"Erreur API");
+ const data=payload.result?.data?.json??payload.result?.data;
+ if(data==null)throw Error("Réponse API vide");
+ return data;
+}
+async function loadPlayer(userId,profile){
+ const u=profile??await playerApi("user.getUserById",{userId});
+ const e=await playerApi("inventory.fetchCurrentEquipment",{userId});
+ if(u._id!==userId||!u.skills||!e||typeof e!=="object")throw Error("Profil incomplet");
+ const k=u.skills;
+ const values={hp:k.health?.total,armor:k.armor?.totalAfterSoftCap,dodge:k.dodge?.totalAfterSoftCap,greenChance:k.lootChance?.total,precision:k.precision?.total,critChance:k.criticalChance?.total,critDamage:k.criticalDamages?.total};
+ if(Object.values(values).some(v=>typeof v!=="number"||!Number.isFinite(v)))throw Error("Caractéristiques manquantes");
+ // The existing simulator models the debuff phase only.
+ if(k.attack?.debuffsPercent===60&&!k.attack?.buffsPercent&&Number.isFinite(k.attack?.total))values.attack=k.attack.total;
+ for(const [id,value] of Object.entries(values))document.getElementById(id).value=value;
+ const names={weapon:"Arme",helmet:"Casque",chest:"Gilet",pants:"Pantalon",gloves:"Gants",boots:"Bottes"};
+ playerDetails.textContent=Object.entries(names).map(([slot,name])=>{const item=e[slot];return name+" : "+(item?item.code+" · "+Object.entries(item.skills||{}).map(([a,b])=>a+" "+b).join(", ")+" · état "+item.state+"/"+item.maxState:"Non équipé");}).join("\n")+"\nMunitions : "+(e.ammo||"Aucune")+"\nBonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ");
+ playerDetails.hidden=false;
+ playerStatus.textContent=u.username+" · Niv. "+u.leveling?.level+" · importé. "+("attack" in values?"Attaque sous malus importée. ":"Attaque sous malus conservée manuellement. ")+"Bonus bataille et coûts d'équipement/munitions à vérifier manuellement.";
+ try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
+ calculate();
+}
+async function runPlayerImport(){
+ importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;playerStatus.textContent="Recherche...";
+ try{
+ const q=playerQuery.value.trim();if(!q)throw Error("Saisir un pseudo ou un identifiant");
+ if(/^[a-f0-9]{24}$/i.test(q)){await loadPlayer(q);return;}
+ const ids=await playerApi("search.searchUsers",{searchText:q});
+ if(!Array.isArray(ids)||!ids.length)throw Error("Aucun joueur trouvé");
+ const profiles=[];
+ for(const id of ids.slice(0,10)){if(typeof id!=="string")continue;const u=await playerApi("user.getUserById",{userId:id});if(u.username?.toLowerCase()===q.toLowerCase()){await loadPlayer(id,u);return;}profiles.push(u);}
+ if(profiles.length===1&&ids.length===1){await loadPlayer(profiles[0]._id,profiles[0]);return;}
+ playerChoice.replaceChildren(new Option("Choisir un joueur",""));
+ for(const u of profiles)playerChoice.add(new Option(u.username,u._id));
+ playerChoice.hidden=false;playerStatus.textContent="Sélectionner un joueur parmi les premiers résultats, ou préciser le pseudo.";
+ }catch(err){playerStatus.textContent="Import impossible : "+err.message;}finally{importButton.disabled=false;}
+}
+importButton.addEventListener("click",runPlayerImport);
+playerChoice.addEventListener("change",async()=>{if(!playerChoice.value)return;importButton.disabled=true;playerChoice.disabled=true;try{await loadPlayer(playerChoice.value);}catch(err){playerStatus.textContent="Import impossible : "+err.message;}finally{importButton.disabled=false;playerChoice.disabled=false;}});
+document.getElementById("reset").addEventListener("click",()=>{playerDetails.hidden=true;playerChoice.hidden=true;playerStatus.textContent="Valeurs manuelles réinitialisées.";});
 
 calculate();
 
