@@ -117,7 +117,7 @@ async function load(s,refresh=false){
  const total=d.rows.length, priced=d.rows.filter(r=>r.averagePrice!=null&&Number.isFinite(Number(r.averagePrice))&&Number(r.averagePrice)>0), provisional=priced.filter(r=>r.provisional===true).length;
  const pct=total?100*priced.length/total:0;
  s.count.textContent=total?priced.length+"/"+total+" · "+Math.round(pct)+" %":"—";
- s.fill.style.width=pct+"%";s.note.textContent=provisional?provisional+" provisoire"+(provisional>1?"s":""):"";
+ const complete=priced.length-provisional, solid=total?100*complete/total:0; s.fill.style.width=pct+"%";s.fill.style.background=pct?`linear-gradient(to right,#42a578 ${100*solid/pct}%,#d4ab46 ${100*solid/pct}%)`:"";s.note.textContent=total?complete+" complets · "+provisional+" provisoires"+(d.historyUpdatedAt?" · "+(d.historyDone?"Historique terminé":"Collecte auto"):""):"";
  s.updated=Number(d.updatedAt)||0;if(s.key==="materials"&&refresh)refreshFloor();
  if(Array.isArray(d.errors)&&d.errors.length)s.error=d.errors.length+" erreur(s)";
  else if(d.status==="error")s.error="Échec";
