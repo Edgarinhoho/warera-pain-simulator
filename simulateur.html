@@ -77,7 +77,7 @@ gap:8px;
 <section class="card">
 <div class="field" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0">
 <button id="importPlayer" style="padding:9px 14px">Importer joueur</button>
-<input id="playerQuery" type="text" aria-label="Pseudo ou identifiant" autocomplete="off" style="width:180px;max-width:45%;text-align:left">
+<input id="playerQuery" type="text" aria-label="Pseudo ou identifiant" autocomplete="off" style="width:180px;max-width:45%;text-align:left" list="painPlayerHistory"><datalist id="painPlayerHistory"></datalist>
 <span tabindex="0" aria-label="Importation facultative. Les champs restent modifiables." title="Importation facultative. Les champs restent modifiables." style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:18px;height:18px;padding:0;border:1px solid currentColor;border-radius:50%;font-family:Arial,sans-serif;font-size:15px;font-weight:700;line-height:1;color:#aab8c6;background:transparent;cursor:help;flex-shrink:0;vertical-align:middle">!</span>
 <span id="playerStatus" class="hint" role="status" style="margin:0"></span>
 </div>
@@ -446,7 +446,7 @@ async function loadPlayer(userId,profile){
  renderEquipment();
  playerStatus.textContent="OK";playerStatus.title="attack" in values?"Import réussi":"Import réussi — attaque sous malus à renseigner manuellement";
  playerDetails.title="Bonus stratégiques : "+Object.entries(k).filter(([,v])=>v?.strategic).map(([a,v])=>a+" +"+v.strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune")+" | Prix et bonus bataille manuels";
- try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
+ window.painRememberPlayer?.(u.username);try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
  calculate();
 }
 async function runPlayerImport(){
@@ -471,5 +471,5 @@ document.getElementById("reset").addEventListener("click",()=>{playerDetails.hid
 calculate();
 
 </script>
-</body>
+<script>(()=>{const input=document.getElementById("playerQuery"),list=document.getElementById("painPlayerHistory"),key="pain:playerHistory";function read(){try{const a=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,10):[]}catch{return []}}function render(){list.replaceChildren(...read().map(name=>{const o=document.createElement("option");o.value=name;return o}))}window.painRememberPlayer=name=>{if(typeof name!=="string"||!name.trim())return;try{localStorage.setItem(key,JSON.stringify([name,...read().filter(x=>x.toLowerCase()!==name.toLowerCase())].slice(0,10)))}catch{}render()};input.addEventListener("focus",render);window.addEventListener("storage",render);render()})();</script></body>
 </html>
