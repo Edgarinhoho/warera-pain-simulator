@@ -81,7 +81,7 @@ async function refreshFloor(){
 document.getElementById("refreshFloor").addEventListener("click",refreshFloor);
 refreshFloor();
 </script><style>
-.market-row{display:grid;grid-template-columns: minmax(85px,1fr) minmax(75px,1fr) minmax(95px,1fr) 38px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.market-row:last-child{border:0}.market-track{height:5px;background:#354555;border-radius:5px;overflow:hidden}.market-fill{height:100%;background:var(--accent);width:0}.market-row button{padding:5px;font-size:19px}.market-row button:disabled{opacity:.45;cursor:default}.market-date{font-size:11px;color:var(--muted)}.market-count{font-variant-numeric:tabular-nums}.market-heading{color:var(--muted);font-size:11px}.market-note{font-size:11px;color:var(--muted)}
+.market-row{display:grid;grid-template-columns: minmax(85px,1fr) minmax(75px,1fr) minmax(95px,1fr) 30px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.market-row:last-child{border:0}.market-track{height:5px;background:#354555;border-radius:5px;overflow:hidden}.market-fill{height:100%;background:var(--accent);width:0}.market-row button{padding:0;width:30px;height:29px;font-size:16px;line-height:1}.market-row strong{display:flex;align-items:center;gap:6px}.market-row strong svg{width:18px;height:18px;flex-shrink:0;fill:currentColor}.market-row button:disabled{opacity:.45;cursor:default}.market-date{font-size:11px;color:var(--muted)}.market-count{font-variant-numeric:tabular-nums}.market-heading{color:var(--muted);font-size:11px}.market-note{font-size:11px;color:var(--muted)}
 </style>
 <section class="card" aria-labelledby="marketTitle"><h2 id="marketTitle">▤ BASE DE DONNÉES — MARCHÉ</h2>
 <div class="market-row market-heading"><span>Catégorie</span><span>Couverture</span><span>Actualisation</span><span></span></div><div id="marketBlocks"></div>
@@ -89,12 +89,13 @@ refreshFloor();
 <script>
 (()=>{
 const base="https://painsimulator-market.deathtroy.workers.dev";
-const defs=[["weapons","⚔","Armes"],["helmets","◈","Casques"],["chest","▣","Gilets"],["pants","▥","Pantalons"],["gloves","✋","Gants"],["boots","▰","Bottes"],["food","🍴","Nourriture"],["ammo","◎","Munitions"],["cases","▧","Caisses"],["materials","▱","Matériaux"]];
+const defs=[["weapons","⚔","Armes"],["helmet","◈","Casques"],["chest","▣","Gilets"],["pants","▥","Pantalons"],["gloves","✋","Gants"],["boots","▰","Bottes"],["food","🍴","Nourriture"],["ammo","◎","Munitions"],["cases","▧","Caisses"],["materials","▱","Matériaux"]];
+const icons={"weapons":"M3 8h18v5H12l-2 7H6l2-7H3z","helmet":"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z","chest":"M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z","pants":"M5 2h14l2 20h-7l-2-13-2 13H3Z","gloves":"M8 22L5 17 2 12Q1 9 4 9L7 12V4Q7 1 10 2V10 2Q12 0 14 2V10 4Q16 2 18 4V11 7Q21 5 22 8V16L19 22Z","boots":"M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z","food":"M3 2h2v7h2V2h2v7h2V2h2v8q0 4-4 5v7H7v-7q-4-1-4-5z M19 2q-4 4-4 12h3v8h3V2z","ammo":"M4 8l3-6 3 6v14H4z M14 8l3-6 3 6v14h-6z","cases":"M2 5h20v15H2z M5 2h14v2H5z M10 10h4v4h-4z","materials":"M2 13h20l-3 7H5z M5 4h14l3 7H2z"};
 const root=document.getElementById("marketBlocks"), states=[];
 for(const [key,icon,name] of defs){
  const row=document.createElement("div");row.className="market-row";
  row.innerHTML='<strong></strong><div><div class="market-count">—</div><div class="market-track"><div class="market-fill"></div></div><div class="market-note"></div></div><div class="market-date" role="status">Chargement…</div><button type="button">↻</button>';
- row.firstElementChild.textContent=icon+" "+name;
+ row.firstElementChild.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[key]+'"/></svg>';row.firstElementChild.append(document.createTextNode(name));
  const s={key,row,count:row.querySelector(".market-count"),fill:row.querySelector(".market-fill"),note:row.querySelector(".market-note"),date:row.querySelector(".market-date"),button:row.querySelector("button"),next:0,updated:0,busy:false,error:""};
  s.button.setAttribute("aria-label","Actualiser "+name);s.button.title="Actualiser "+name;s.button.onclick=()=>load(s,true);root.append(row);states.push(s);
 }
@@ -108,7 +109,7 @@ function tick(s){
 async function load(s,refresh=false){
  if(s.busy)return;s.busy=true;s.error="";tick(s);
  try{
- const res=await fetch(base+(refresh?"/prices/refresh":"/prices")+"?block="+encodeURIComponent(s.key),{method:refresh?"POST":"GET",cache:"no-store"});
+ const request=key=>fetch(base+(refresh?"/prices/refresh":"/prices")+"?block="+encodeURIComponent(key),{method:refresh?"POST":"GET",cache:"no-store"});const res=await request(s.key);
  const d=await res.json();
  if(Number.isFinite(Number(d.nextUpdateAt)))s.next=Number(d.nextUpdateAt);
  if(!res.ok)throw Error("HTTP "+res.status);
