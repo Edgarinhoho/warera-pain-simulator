@@ -469,7 +469,12 @@ async function loadPlayer(userId,profile){
  const restore=document.createElement("button");restore.type="button";restore.className="bulkRestore";restore.textContent="↶";restore.title="Restaurer tout l’équipement importé";restore.setAttribute("aria-label",restore.title);restore.onclick=()=>{for(const slot of Object.keys(names)){if(original[slot])selected[slot]=JSON.parse(JSON.stringify(original[slot]));else delete selected[slot];}renderEquipment();applyEquipment();};bulk.append(restore);playerDetails.append(bulk);
  const levelBadge=document.createElement("div");levelBadge.className="playerLevel";
  levelBadge.innerHTML='<svg viewBox="0 0 52 52" width="48" height="48" aria-hidden="true"><path d="M26 4 46.691 15 46.691 37 26 48 5.309 37 5.309 15Z" fill="#261b38" stroke="#7952b4" stroke-width="4" stroke-linejoin="round"/><text x="26" y="26" dominant-baseline="central" text-anchor="middle" style="font-variant-numeric:tabular-nums;letter-spacing:0;text-anchor:middle;dominant-baseline:central" fill="#c6a9f0" font-size="21" font-weight="800"></text></svg>';
- const levelText=levelBadge.querySelector("text");levelText.textContent=u.leveling?.level??"—";setInfoBubble(levelBadge,"Niveau du joueur","Détail du niveau");playerDetails.append(levelBadge);
+ const levelText=levelBadge.querySelector("text");
+ const level=u.leveling?.level;
+ levelText.textContent=level??"—";
+ levelBadge.setAttribute("role","img");
+ levelBadge.setAttribute("aria-label",level==null?"Niveau du joueur indisponible":"Niveau "+level);
+ playerDetails.append(levelBadge);
  for(const [slot,name] of Object.entries(names)){
  const item=selected[slot];if(!item)continue;
  const rarity=slot==="weapon"?weapons[item.code]:Number(item.code?.slice(-1))-1;
