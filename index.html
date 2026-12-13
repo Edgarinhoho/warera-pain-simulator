@@ -82,8 +82,8 @@ gap:8px;
 .case-salvage-options label{display:inline-flex;align-items:center;gap:4px;font-size:12px}
 .case-salvage-options input{margin:0;accent-color:var(--accent)}
 .case-salvage-blue{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-#caseSalvageBlueMax{min-width:3.5em;padding:2px 3px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit}
-#caseSalvageBlueMax:disabled{opacity:.55}
+.case-salvage-blue select{min-width:3.5em;padding:2px 3px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--text);font:inherit}
+.case-salvage-blue select:disabled{opacity:.55}
 .case-salvage-status:empty{display:none}
 .case-opening-table th,.case-opening-table td{padding:5px 3px;text-align:right;border-bottom:1px solid var(--line)}
 .case-opening-table thead th{color:var(--muted);font-size:11px}
@@ -132,7 +132,7 @@ gap:8px;
   <h2 id="caseOpeningTitle">Ouverture de caisses</h2>
   <details class="info-bubble">
    <summary class="info-icon" aria-label="À propos du calcul des caisses"><span aria-hidden="true">i</span></summary>
-   <p class="info-panel" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Pour les options cochées, la ferraille est valorisée au prix relevé sur le tableau de bord. Les objets bleus sont démantelés jusqu’au seuil choisi, inclus, sur leur statistique principale. Au-delà, leur valeur de revente est utilisée. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
+   <p class="info-panel" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Pour les options cochées, la ferraille est valorisée au prix relevé sur le tableau de bord. Pour les objets bleus, le seuil est inclus. Il s’applique à la chance de critique des armes et à la statistique principale des gilets, pantalons, gants et bottes. Les casques ont leur propre seuil en dégâts critiques. Au-delà du seuil, le calcul retient la valeur de revente. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
   </details>
   <button id="caseOpeningRefresh" type="button" aria-label="Actualiser les prix des caisses" title="Actualiser les prix des caisses" disabled><span aria-hidden="true">↻</span></button>
  </div>
@@ -152,7 +152,8 @@ gap:8px;
    <label class="case-green"><input type="checkbox" value="uncommon" checked>Vert</label>
    <div class="case-salvage-blue">
     <label><input type="checkbox" value="rare" checked>Bleu</label>
-    <label>jusqu’à <select id="caseSalvageBlueMax" aria-label="Seuil maximal de démantèlement du bleu"><option>11</option><option>12</option><option selected>13</option><option>14</option><option>15</option></select> inclus</label>
+    <label>jusqu’à <select id="caseSalvageBlueMax" aria-label="Seuil de démantèlement des objets bleus hors casques"><option>11</option><option>12</option><option selected>13</option><option>14</option><option>15</option></select> inclus</label>
+    <label>Casques <select id="caseSalvageHelmetMax" aria-label="Seuil de démantèlement des casques bleus en dégâts critiques"><option value="">Revente</option><option value="31">≤ 31</option><option value="32">≤ 32</option><option value="33">≤ 33</option><option value="34">≤ 34</option><option value="35">≤ 35</option><option value="36">≤ 36</option><option value="37">≤ 37</option><option value="38">≤ 38</option><option value="39">≤ 39</option><option value="40">≤ 40</option><option value="41">≤ 41</option><option value="42">≤ 42</option><option value="43">≤ 43</option><option value="44">≤ 44</option><option value="45">≤ 45</option><option value="46">≤ 46</option><option value="47">≤ 47</option><option value="48">≤ 48</option><option value="49">≤ 49</option><option value="50">≤ 50</option></select></label>
    </div>
   </div>
   <p class="hint case-salvage-status" id="caseSalvageStatus" role="status"></p>
@@ -191,7 +192,7 @@ function estimateEquipment(rarity,selectedBlock,estimateRows=estimateResale){
  for(const block of selectedBlock?[selectedBlock]:craftBlocks){
   const weight=selectedBlock?1:block==="weapons"?weaponChance:(1-weaponChance)/(craftBlocks.length-1);
   const rows=(craftMarket[block]??[]).filter(row=>String(row.rarity).toLowerCase()===rarity);
-  const estimate=estimateRows(rows);
+  const estimate=estimateRows(rows,block);
   if(!estimate)return null;
   value+=weight*estimate.value;
   coverage+=weight*estimate.coverage;
@@ -231,6 +232,8 @@ let caseMarket=[];
 const caseSalvageOptions=document.getElementById("caseSalvageOptions");
 const caseSalvageStatus=document.getElementById("caseSalvageStatus");
 const caseSalvageBlueMax=document.getElementById("caseSalvageBlueMax");
+const caseSalvageHelmetMax=document.getElementById("caseSalvageHelmetMax");
+const caseBlueSalvageStats={weapons:"criticalChance",chest:"armor",pants:"armor",gloves:"precision",boots:"dodge"};
 const caseMoney=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3});
 const caseDelta=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3,signDisplay:"exceptZero"});
 const caseCoin=document.querySelector("#materialPrices .materialCoin").cloneNode(true);
@@ -255,11 +258,11 @@ function estimateCaseContents(chances,estimates){
  return {value,approximate};
 }
 
-function estimateRareSalvage(rows,scrapValue,blueMax){
+function estimateRareSalvage(rows,scrapValue,stat,minimum,maximum){
  if(!rows.length)return null;
  const resale=rows.filter(row=>{
-  const mainStat=Object.entries(row.stats??{}).find(([stat])=>stat!=="criticalChance")?.[1];
-  return !Number.isInteger(mainStat)||mainStat<11||mainStat>blueMax;
+  const points=row.stats?.[stat];
+  return !Number.isInteger(points)||points<minimum||points>maximum;
  });
  const salvagedCount=rows.length-resale.length;
  const resaleEstimate=resale.length?estimateResale(resale):{value:0,coverage:0,provisional:false};
@@ -274,14 +277,20 @@ function estimateRareSalvage(rows,scrapValue,blueMax){
 function renderCaseOpening(){
  const salvage=new Set(Array.from(caseSalvageOptions.querySelectorAll("input[type=checkbox]:checked"),input=>input.value));
  const salvageBlue=salvage.has("rare");
- caseSalvageBlueMax.disabled=!salvageBlue;
+ caseSalvageBlueMax.disabled=caseSalvageHelmetMax.disabled=!salvageBlue;
  const blueMax=Number(caseSalvageBlueMax.value);
+ const helmetMax=Number(caseSalvageHelmetMax.value);
  caseSalvageStatus.textContent=salvage.size&&caseScrapPrice===null?"Prix de la ferraille indisponible":"";
  const estimates=craftRarities.map((rarity,index)=>{
   if(!salvage.has(rarity))return estimateEquipment(rarity);
   if(caseScrapPrice===null)return null;
   const scrapValue=Number(dismantleRows[index].dataset.floorQuantity)*caseScrapPrice;
-  if(rarity==="rare")return estimateEquipment(rarity,null,rows=>estimateRareSalvage(rows,scrapValue,blueMax));
+  if(rarity==="rare")return estimateEquipment(rarity,null,(rows,block)=>{
+   if(block==="helmet"){
+    return helmetMax?estimateRareSalvage(rows,scrapValue,"criticalDamages",31,helmetMax):estimateResale(rows);
+   }
+   return estimateRareSalvage(rows,scrapValue,caseBlueSalvageStats[block],11,blueMax);
+  });
   return {value:scrapValue,coverage:1,provisional:false};
  });
  for(const row of document.querySelectorAll("[data-case-opening]")){
