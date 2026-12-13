@@ -59,7 +59,7 @@ gap:8px;
 label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;justify-content:center;height:34px}label:is([for="greenValue"],[for="redValue"]) .case-icon{transform:translateY(2px)}
 .skills-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}.card .skills-row .field{grid-template-columns:max-content 76px;justify-content:start;gap:4px;margin:4px 0}
 .skills-card{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}.skills-card h2{margin:0;flex-shrink:0}.skills-card .skills-row{flex:1 1 auto}
-.goods-card .twocol{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.card.goods-card .twocol .field{grid-template-columns:max-content 76px;justify-content:start;gap:4px;margin:0}.goods-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.goods-card h2{margin:0}.goods-card .twocol{flex:1 1 auto}
+.goods-card .twocol{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.card.goods-card .twocol .field{grid-template-columns:max-content 76px;justify-content:start;gap:4px;margin:0}.goods-card{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:8px 16px}.goods-card .goods-cases{grid-column:2}@media(max-width:600px){.goods-card{grid-template-columns:1fr}.goods-card .goods-cases{grid-column:1}}.goods-card h2{margin:0}.goods-card .twocol{flex:1 1 auto}
 </style>
 <link rel="stylesheet" href="./site-header.css"><style>.playerLevel{display:flex;align-items:center;justify-content:flex-start;width:48px;min-height:50px;flex-shrink:0}#playerStatus{color:var(--accent);font-weight:700}</style><style>.playerEquip{cursor:pointer}.playerEquip:hover,.playerEquip:focus-within{outline:1px solid currentColor}.equipEditor{color:#edf3f8;background:#182330;border:1px solid #536478;border-radius:10px;padding:18px;max-width:90vw}.equipEditor::backdrop{background:#0008}.equipEditor h3{margin:0 0 12px}.equipChoices,.equipActions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.equipChoices button{width:28px;height:28px;padding:0;border:2px solid transparent}.equipChoices button[aria-pressed=true]{border-color:white}.equipEditor label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}.equipEditor select{width:80px}</style><style>.playerEquip{min-height:84px;padding-bottom:5px}.equipPrice,.equipPrice .info-value{display:flex;align-items:center;justify-content:center;gap:3px}.equipPrice{color:#e8c477;font-size:10px;white-space:nowrap;margin-top:auto;padding-top:3px}.playerEquip .equipPrice svg{width:12px;height:10px;margin:0;flex-shrink:0}</style><style>.playerEquip{width:78px;min-height:50px;padding:5px 3px;box-sizing:border-box}.equipTop{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:30px}.playerEquip .equipTop svg{margin:0;flex-shrink:0}.equipStats{display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap}.equipPrice{margin-top:auto;padding-top:3px}</style><style>.bulkEquip{flex:0 0 100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin-bottom:2px}.bulkEquip button{width:21px;height:21px;padding:0;border-radius:4px;border:1px solid #ffffff30}.bulkEquip button:hover{outline:1px solid white}.bulkEquip .bulkRestore{font-size:17px;line-height:19px;background:var(--panel2);margin-left:3px}</style><style>#topNet{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}#topNet svg{width:0.85em;height:0.72em;color:#e8c477;flex-shrink:0;align-self:baseline;transform:translateY(0)}</style><style>.foodChoices{display:flex;gap:5px}.foodChoices button{width:34px;height:34px;padding:4px;display:grid;place-items:center;opacity:.55}.foodChoices button[aria-pressed=true]{border-color:var(--accent);opacity:1;box-shadow:0 0 0 1px var(--accent)}.foodChoices button:hover{opacity:1}.foodChoices svg{width:24px;height:24px}</style><link rel="stylesheet" href="./info-bubbles.css"><script src="./info-bubbles.js"></script></head>
 <body>
@@ -117,30 +117,27 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 
 <section class="card goods-card">
 <h2>Prix Marchandises</h2>
-<div class="twocol">
-  <div class="field"><label for="greenValue" class="case-green" title="Valeur caisse verte" aria-label="Valeur caisse verte"><span class="case-icon" aria-hidden="true"></span></label><input id="greenValue" type="number" step="0.001" value="3.799"></div>
-  <div class="field"><label for="redValue" class="case-red" title="Valeur caisse rouge" aria-label="Valeur caisse rouge"><span class="case-icon" aria-hidden="true"></span></label><input id="redValue" type="number" step="0.001" value="24.698"></div>
-
-  <div class="field">
+<div class="twocol goods-food">
+<div class="field">
     <label for="breadPrice" title="Prix du pain ($)" aria-label="Prix du pain ($)"><svg width="24" height="24" style="display:block" viewBox="0 0 24 24" aria-hidden="true"><path fill='#dba35d' d='M2 15C2 8 9 3 17 4c7 1 7 8 2 13-5 5-17 5-17-2Z'/><path stroke='#fff0c4' stroke-width='2' stroke-linecap='round' d='m7 9 3 3m2-6 3 3m2-3 3 3'/></svg></label>
     <input id="breadPrice" type="number" step="0.001" value="1.567">
   </div>
-
-  <div class="field">
+<div class="field">
     <label for="steakPrice" title="Prix du steak ($)" aria-label="Prix du steak ($)"><svg width="24" height="24" style="display:block" viewBox="0 0 24 24" aria-hidden="true"><path fill='#e9b5a1' d='M2 12C2 5 10 2 17 4c6 2 8 9 3 14-5 5-10 0-14 1-3 0-4-3-4-7Z'/><path fill='#a83f43' d='M5 12C5 6 12 5 17 7c5 2 4 7 1 9-4 3-7-2-10 0-2 1-3-2-3-4Z'/><path stroke='#f4c8ad' stroke-width='1.5' d='m10 8 4 7'/></svg></label>
     <input id="steakPrice" type="number" step="0.001" value="2.932">
   </div>
-
-  <div class="field">
+<div class="field">
     <label for="fishPrice" title="Prix du poisson ($)" aria-label="Prix du poisson ($)"><svg width="24" height="24" style="display:block" viewBox="0 0 24 24" aria-hidden="true"><path fill='#d9a36b' d='M2 12C7 3 15 4 19 10l5-4v12l-5-4C15 20 7 21 2 12Z'/><circle cx='7' cy='10' r='1.4' fill='#26313d'/><path stroke='#805b3b' stroke-width='1.5' d='m12 7-2 10m5-9-2 8'/></svg></label>
     <input id="fishPrice" type="number" step="0.001" value="7.185">
   </div>
-
-  <div class="field">
+<div class="field">
     <label for="ammo" title="Prix munition" aria-label="Prix munition"><svg width="24" height="24" viewBox="0 0 24 24" style="display:block" aria-hidden="true"><g transform="rotate(35 12 12)"><path fill="#ad6745" stroke="#75432e" d="M7 9V6Q7 3 12 0.5Q17 3 17 6V9Z"/><path fill="#c6a044" stroke="#806221" d="M7 8H17V20H7Z"/><path stroke="#f4d57b" stroke-width="2" d="M9 9V19"/><rect x="6" y="19" width="12" height="3" rx="1" fill="#d9b45c"/><path stroke="#846629" d="M7 17H17"/></g></svg></label>
     <input id="ammo" type="number" step="0.001" value="0.198">
   </div>
-
+</div>
+<div class="twocol goods-cases">
+<div class="field"><label for="greenValue" class="case-green" title="Valeur caisse verte" aria-label="Valeur caisse verte"><span class="case-icon" aria-hidden="true"></span></label><input id="greenValue" type="number" step="0.001" value="3.799"></div>
+<div class="field"><label for="redValue" class="case-red" title="Valeur caisse rouge" aria-label="Valeur caisse rouge"><span class="case-icon" aria-hidden="true"></span></label><input id="redValue" type="number" step="0.001" value="24.698"></div>
 </div>
 </section>
 
