@@ -248,6 +248,17 @@ function put(id,value){
  document.getElementById(id).textContent=value;
 }
 
+const marketPriceFields={
+ breadPrice:["bread","Pain"],
+ steakPrice:["steak","Steak"],
+ fishPrice:["cookedFish","Poisson cuit"],
+ ammo:["lightAmmo","Munitions légères"],
+ greenValue:["case1","Caisse verte"],
+ redValue:["case2","Caisse rouge"]
+};
+const automaticPrices=new Set();
+const staleMarketInputs=new Set();
+
 function calculate(){
  document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.food===document.getElementById('foodType').value)));
  const hp=get("hp"),armor=get("armor"),dodge=get("dodge");
@@ -275,6 +286,13 @@ function calculate(){
  const totalCost=foodCost+ammoCost+pistolWear+otherWear;
  const net=totalGain-totalCost;
  const profitability=totalCost?net/totalCost*100:0;
+ const foodMissing=staleMarketInputs.has(foodType+"Price");
+ const ammoMissing=staleMarketInputs.has("ammo");
+ const greenMissing=staleMarketInputs.has("greenValue");
+ const redMissing=staleMarketInputs.has("redValue");
+ const costMissing=foodMissing||ammoMissing;
+ const gainMissing=greenMissing||redMissing;
+ const resultMissing=costMissing||gainMissing;
 
  put("recovered",number(recovered));
  put("incoming",number(incoming,3));
@@ -283,67 +301,88 @@ function calculate(){
  put("avgDamage",number(avgDamage));
  put("totalDamage",number(totalDamage));
 
- put("greenGain",money(greenGain));
- put("redGain",money(redGain));
+ put("greenGain",greenMissing?"—":money(greenGain));
+ put("redGain",redMissing?"—":money(redGain));
  put("bountyGain",money(bountyGain));
- put("totalGain",money(totalGain));
+ put("totalGain",gainMissing?"—":money(totalGain));
 
- put("foodCost",money(foodCost));
- put("ammoCost",money(ammoCost));
+ put("foodCost",foodMissing?"—":money(foodCost));
+ put("ammoCost",ammoMissing?"—":money(ammoCost));
  put("pistolWear",money(pistolWear));
  put("otherWear",money(otherWear));
- put("totalCost",money(totalCost));
+ put("totalCost",costMissing?"—":money(totalCost));
 
- put("net",money(net));
- put("topNet",money(net).replace(/ \$/,""));document.getElementById("topNet").insertAdjacentHTML("beforeend","<svg viewBox=\"0 0 24 20\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"6\" rx=\"11\" ry=\"5\" fill=\"currentColor\"/><path d=\"M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z\" fill=\"currentColor\"/><path d=\"M5 12v4 M10 14v4 M15 14v4 M20 12v4\" stroke=\"#151b20\" stroke-width=\"1.7\"/></svg>");
- put("profitability",number(profitability)+" %");
+ put("net",resultMissing?"—":money(net));
+ put("topNet",resultMissing?"—":money(net).replace(/ \$/,""));document.getElementById("topNet").insertAdjacentHTML("beforeend","<svg viewBox=\"0 0 24 20\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"6\" rx=\"11\" ry=\"5\" fill=\"currentColor\"/><path d=\"M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z\" fill=\"currentColor\"/><path d=\"M5 12v4 M10 14v4 M15 14v4 M20 12v4\" stroke=\"#151b20\" stroke-width=\"1.7\"/></svg>");
+ put("profitability",resultMissing?"—":number(profitability)+" %");
 
  for(const id of ["net","topNet"]){
-  document.getElementById(id).className=(net>=0?"positive":"negative")+(id==="topNet"?" net":"");
+  document.getElementById(id).className=(resultMissing?"":net>=0?"positive":"negative")+(id==="topNet"?" net":"");
  }
 }
 
-ids.forEach(id=>document.getElementById(id).addEventListener("input",calculate));
+ids.forEach(id=>{
+ const input=document.getElementById(id);
+ input.addEventListener("input",()=>{
+  automaticPrices.delete(id);
+  staleMarketInputs.delete(id);
+  calculate();
+ });
+});
  document.querySelectorAll("[data-food]").forEach(b=>b.addEventListener("click",()=>{const f=document.getElementById("foodType");f.value=b.dataset.food;f.dispatchEvent(new Event("input",{bubbles:true}));}));
 
 document.getElementById("reset").addEventListener("click",()=>{
  for(const id of ids)document.getElementById(id).value=defaults[id];
+ automaticPrices.clear();
+ staleMarketInputs.clear();
+ document.getElementById("priceStatus").textContent="Prix manuels réinitialisés";
  calculate();
 });
 
-document.getElementById("updatePrices").addEventListener("click", async () => {
-  const status = document.getElementById("priceStatus");
-  status.textContent = "Récupération des prix...";
-
-  try {
-    const results=await Promise.allSettled(["food","ammo","cases"].map(async block=>{const r=await fetch("https://painsimulator-market.deathtroy.workers.dev/prices?block="+block,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return r.json();}));
- const rows=results.flatMap(r=>r.status==="fulfilled"?r.value.rows||[]:[]);
- const missing=[];
- const mapping = {
-  breadPrice: "bread",
-  steakPrice: "steak",
-  fishPrice: "cookedFish",
-  ammo: "lightAmmo",
-  greenValue: "case1",
-  redValue: "case2"
-};
-
-    for (const [field, item] of Object.entries(mapping)) {
-      const bestAsk=Number(rows.find(r=>r.code===item)?.averagePrice);
- if(!Number.isFinite(bestAsk)||bestAsk<=0){missing.push(item);continue;}
- const element = document.getElementById(field);
-
-element.value = bestAsk.toFixed(3);
+document.getElementById("updatePrices").addEventListener("click", async event => {
+ const button=event.currentTarget;
+ const status=document.getElementById("priceStatus");
+ button.disabled=true;
+ status.textContent="Récupération des prix…";
+ try {
+  const results=await Promise.allSettled(["food","ammo","cases"].map(async block=>{
+   const res=await fetch("https://painsimulator-market.deathtroy.workers.dev/prices?block="+block,{cache:"no-store"});
+   if(!res.ok)throw Error("HTTP "+res.status);
+   return res.json();
+  }));
+  const rows=results.flatMap(result=>result.status==="fulfilled"?result.value.rows||[]:[]);
+  const stale=[], missing=[];
+  for(const [field,[code,label]] of Object.entries(marketPriceFields)){
+   const row=rows.find(item=>item.code===code);
+   const input=document.getElementById(field);
+   if(row?.priceStale){
+    if(automaticPrices.delete(field)||!input.value){
+     input.value="";
+     staleMarketInputs.add(field);
     }
-    calculate();
-
-    status.textContent =
-      missing.length?"Prix non relevés (valeurs conservées) : "+missing.join(", "):"Prix lus dans la base commune";
-
-  } catch (error) {
-    console.error("Erreur actualisation des prix :", error);
-    status.textContent = "Erreur : " + error.message;
+    const detail=staleMarketInputs.has(field)?"saisir un prix":"valeur manuelle conservée";
+    stale.push(label+" ("+detail+")");
+    continue;
+   }
+   const price=Number(row?.averagePrice);
+   if(!Number.isFinite(price)||price<=0){
+    missing.push(label);
+    continue;
+   }
+   input.value=price.toFixed(3);
+   automaticPrices.add(field);
+   staleMarketInputs.delete(field);
   }
+  calculate();
+  const messages=[];
+  if(stale.length)messages.push("Prix non à jour : "+stale.join(", "));
+  if(missing.length)messages.push("Prix non relevés : "+missing.join(", "));
+  status.textContent=messages.length?messages.join(" · "):"Prix lus dans la base commune";
+ }catch(error){
+  status.textContent="Erreur : "+error.message;
+ }finally{
+  button.disabled=false;
+ }
 });
 
 const playerQuery=document.getElementById("playerQuery"), playerChoice=document.getElementById("playerChoice"), playerStatus=document.getElementById("playerStatus"), playerDetails=document.getElementById("playerDetails"), importButton=document.getElementById("importPlayer");
@@ -436,7 +475,7 @@ async function loadPlayer(userId,profile){
  const stats=slot==="weapon"?[[item.skills?.attack,max],[item.skills?.criticalChance,[5,10,15,20,35,50][rarity]]]:[[item.skills?.[{helmet:"criticalDamages",chest:"armor",pants:"armor",gloves:"precision",boots:"dodge"}[slot]],max]];
  const equipTop=document.createElement("div");equipTop.className="equipTop";equipTop.append(svg);const equipStats=document.createElement("div");equipStats.className="equipStats";for(const [v,m] of stats){const label=document.createElement("span");label.textContent=(v??"—")+"/"+(m??"—");equipStats.append(label);}equipTop.append(equipStats);tile.append(equipTop);
  const priceLine=document.createElement("span");priceLine.className="equipPrice";priceLine.innerHTML='<svg viewBox="0 0 24 20" aria-hidden="true"><ellipse cx="12" cy="6" rx="11" ry="5" fill="currentColor"/><path d="M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z" fill="currentColor"/><path d="M5 12v4 M10 14v4 M15 14v4 M20 12v4" stroke="#151b20" stroke-width="1.7"/></svg><span>…</span>';tile.append(priceLine);
- equipmentPrice(slot,item,rarity).then(row=>{const p=Number(row?.averagePrice);priceLine.lastElementChild.textContent=Number.isFinite(p)&&p>0?p.toFixed(2):"—";priceLine.title=Number.isFinite(p)&&p>0?(row.provisional?"Prix provisoire":"Prix moyen du marché"):"Prix non disponible dans les relevés actuels";});
+ equipmentPrice(slot,item,rarity).then(row=>{const p=Number(row?.averagePrice);priceLine.lastElementChild.textContent=row?.priceStale?"Non à jour":Number.isFinite(p)&&p>0?p.toFixed(2):"—";priceLine.title=row?.priceStale?"Prix non à jour":Number.isFinite(p)&&p>0?(row.provisional?"Prix provisoire":"Prix moyen du marché"):"Prix non disponible dans les relevés actuels";});
  tile.tabIndex=0;tile.setAttribute("role","button");tile.title=name+" — modifier";tile.addEventListener("click",()=>editEquipment(slot));tile.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();editEquipment(slot);}});playerDetails.append(tile);
  }
  playerDetails.hidden=false;
