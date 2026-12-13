@@ -1,0 +1,79 @@
+.site-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 1px solid #354555;
+  background: #10151d;
+}
+
+.site-header .site-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  font: 700 clamp(18px, 1.8vw, 26px)/1.15 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.site-title img {
+  flex: none;
+}
+
+.site-nav {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font: 15px/1.2 system-ui, sans-serif;
+}
+
+.site-nav a {
+  display: grid;
+  place-items: center;
+  padding: 7px 13px;
+  border: 1px solid #354555;
+  border-radius: 9px;
+  background: #202d3b;
+  color: #edf3f8;
+  text-align: center;
+  text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a:focus-visible {
+  border-color: #7cc7a3;
+  color: #7cc7a3;
+}
+
+@media (max-width: 700px) {
+  .site-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .site-header .site-title {
+    gap: 5px;
+    font-size: clamp(13px, 3.6vw, 19px);
+  }
+
+  .site-title img {
+    width: 25px;
+    height: auto;
+  }
+
+  .site-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    font-size: clamp(10px, 3vw, 13px);
+  }
+
+  .site-nav a {
+    min-height: 44px;
+    padding: 4px;
+    overflow-wrap: anywhere;
+  }
+}
