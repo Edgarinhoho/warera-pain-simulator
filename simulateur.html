@@ -85,7 +85,6 @@ gap:8px;
 </section>
 <div class="toolbar">
   <button id="reset">Réinitialiser les valeurs</button>
-  <button id="updatePrices">Actualiser les valeurs marchandes</button>
   <span id="priceStatus" class="hint">Prix non actualisés</span>
 </div>
 <section class="card">
@@ -337,10 +336,8 @@ document.getElementById("reset").addEventListener("click",()=>{
  calculate();
 });
 
-document.getElementById("updatePrices").addEventListener("click", async event => {
- const button=event.currentTarget;
+async function updateMarketPrices(){
  const status=document.getElementById("priceStatus");
- button.disabled=true;
  status.textContent="Récupération des prix…";
  try {
   const results=await Promise.allSettled(["food","ammo","cases"].map(async block=>{
@@ -378,10 +375,8 @@ document.getElementById("updatePrices").addEventListener("click", async event =>
   status.textContent=messages.length?messages.join(" · "):"Prix lus dans la base commune";
  }catch(error){
   status.textContent="Erreur : "+error.message;
- }finally{
-  button.disabled=false;
  }
-});
+}
 
 const playerQuery=document.getElementById("playerQuery"), playerChoice=document.getElementById("playerChoice"), playerStatus=document.getElementById("playerStatus"), playerDetails=document.getElementById("playerDetails"), importButton=document.getElementById("importPlayer");
 try{playerQuery.value=localStorage.getItem("pain:playerQuery")||"";}catch{}
@@ -510,9 +505,12 @@ async function runPlayerImport(){
  playerChoice.replaceChildren(new Option("Choisir un joueur",""));
  for(const u of profiles)playerChoice.add(new Option(u.username,u._id));
  playerChoice.hidden=false;playerStatus.textContent="Sélectionner un joueur parmi les premiers résultats, ou préciser le pseudo.";
- }catch(err){playerStatus.textContent="Import impossible : "+err.message;}finally{importButton.disabled=false;}
+ }catch(err){playerStatus.textContent="Import impossible : "+err.message;}
 }
-importButton.addEventListener("click",runPlayerImport);
+importButton.addEventListener("click",async()=>{
+ importButton.disabled=true;
+ try{await Promise.all([runPlayerImport(),updateMarketPrices()]);}finally{importButton.disabled=false;}
+});
 playerChoice.addEventListener("change",async()=>{if(!playerChoice.value)return;importButton.disabled=true;playerChoice.disabled=true;try{await loadPlayer(playerChoice.value);}catch(err){playerStatus.textContent="Import impossible : "+err.message;}finally{importButton.disabled=false;playerChoice.disabled=false;}});
 document.getElementById("reset").addEventListener("click",()=>{playerDetails.hidden=true;playerChoice.hidden=true;setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Valeurs manuelles réinitialisées.";});
 
