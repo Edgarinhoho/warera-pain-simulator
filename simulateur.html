@@ -492,7 +492,7 @@ async function loadPlayer(userId,profile){
  }
  renderEquipment();
  playerStatus.textContent="OK";setInfoBubble(playerStatus,"attack" in values?"Import réussi":"Import réussi — attaque sous malus à renseigner manuellement","Détail de l’import");
- const profileInfo="Bonus stratégiques : "+Object.entries({health:"Vie",precision:"Précision",lootChance:"Chance de Butin"}).filter(([a])=>k[a]?.strategic).map(([a,label])=>label+" +"+k[a].strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune")+" | Prix et bonus bataille manuels";
+ const profileInfo="Bonus stratégiques : "+Object.entries({health:"Vie",precision:"Précision",lootChance:"Chance de Butin"}).filter(([a])=>k[a]?.strategic).map(([a,label])=>label+" +"+k[a].strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune");
  setInfoBubble(document.getElementById("playerProfileInfo"),profileInfo,"Détails du profil importé",true);
  window.painRememberPlayer?.(u.username);try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
  calculate();
