@@ -379,23 +379,18 @@ $("Damage").addEventListener("input",()=>{$("Damage").value=$("Damage").value.re
 })();
 </script>
 <style>
-.market-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
-.market-disclosure{grid-area:1/1/2/3}
-.market-card>.info-bubble{grid-area:1/2;margin-top:2px}
-.market-disclosure>summary{display:block;cursor:pointer;list-style:none;padding-inline-end:28px}
-.market-disclosure>summary::-webkit-details-marker{display:none}
-.market-disclosure>summary h2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
-.market-disclosure>summary h2::after{content:"";flex:none;width:7px;height:7px;margin-inline-end:3px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-45deg)}
-.market-disclosure[open]>summary{margin-bottom:12px}
-.market-disclosure[open]>summary h2::after{transform:rotate(45deg)}
+.market-header{position:relative;margin-bottom:0;padding-inline-end:24px}
+.market-header>.info-bubble{position:relative}
+.market-toggle{display:block;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start}
+.market-toggle::before{content:"";position:absolute;inset:0}
+.market-toggle::after{content:"";position:absolute;inset-inline-end:3px;inset-block-start:50%;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-50%) rotate(-45deg)}
+.market-toggle[aria-expanded="true"]::after{transform:translateY(-60%) rotate(45deg)}
+.market-content{margin-top:12px}
 .market-row{display:grid;grid-template-columns: minmax(85px,1fr) minmax(75px,1fr) minmax(95px,1fr) 30px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.market-row:last-child{border:0}.market-track{height:5px;background:#354555;border-radius:5px;overflow:hidden}.market-fill{height:100%;background:var(--accent);width:0}.market-row button{padding:0;width:30px;height:29px;font-size:16px;line-height:1}.market-row strong{display:flex;align-items:center;gap:6px}.market-row strong svg{width:18px;height:18px;flex-shrink:0;fill:currentColor}.market-row button:disabled{opacity:.45;cursor:default}.market-date{font-size:11px;color:var(--muted)}.market-count{font-variant-numeric:tabular-nums}.market-heading{color:var(--muted);font-size:11px}.market-note{font-size:11px;color:var(--muted)}
 </style>
 <section class="card market-card" aria-labelledby="marketTitle">
-<details class="market-disclosure">
- <summary><h2 id="marketTitle">▤ BASE DE DONNÉES — MARCHÉ</h2></summary>
-<div class="market-row market-heading"><span>Catégorie</span><span>Couverture</span><span>Actualisation</span><span></span></div><div id="marketBlocks"></div>
-<p class="hint">Actualisation indépendante par catégorie · 15 min entre deux actualisations d’un même bloc.</p><p class="hint">Couverture : prix disponibles / références. Les prix provisoires sont comptés séparément.</p>
-</details>
+<div class="info-heading market-header">
+ <h2 id="marketTitle"><button class="market-toggle" id="marketToggle" type="button" aria-expanded="false" aria-controls="marketContent">▤ BASE DE DONNÉES — MARCHÉ</button></h2>
 <details class="info-bubble">
  <summary class="info-icon" aria-label="Fonctionnement de la base de données du marché"><span aria-hidden="true">i</span></summary>
  <p class="info-panel"><strong>Équipement.</strong> La base relève jusqu’à 10 ventes récentes du même objet, à statistiques identiques et en parfait état. Le prix estimé est la moyenne des 5 ventes les plus proches de la médiane, parmi celles qui se situent à ±5 % de celle-ci. Le prix est provisoire si l’échantillon compte moins de 10 ventes ou si le filtre en retient moins de 5.
@@ -404,12 +399,24 @@ $("Damage").addEventListener("input",()=>{$("Damage").value=$("Damage").value.re
 
 <strong>Suivi des prix.</strong> La couverture indique la part des références dont un prix est disponible et à jour, prix provisoires compris. Le bouton ↻ relance le relevé de sa catégorie, avec 15 min entre deux relevés manuels.</p>
 </details>
+</div>
+<div class="market-content" id="marketContent" hidden>
+<div class="market-row market-heading"><span>Catégorie</span><span>Couverture</span><span>Actualisation</span><span></span></div><div id="marketBlocks"></div>
+<p class="hint">Actualisation indépendante par catégorie · 15 min entre deux actualisations d’un même bloc.</p><p class="hint">Couverture : prix disponibles / références. Les prix provisoires sont comptés séparément.</p>
+</div>
 </section>
 <script>
 (()=>{
 const base="https://painsimulator-market.deathtroy.workers.dev";
 const defs=[["weapons","⚔","Armes"],["helmet","◈","Casques"],["chest","▣","Gilets"],["pants","▥","Pantalons"],["gloves","✋","Gants"],["boots","▰","Bottes"],["food","🍴","Nourriture"],["ammo","◎","Munitions"],["cases","▧","Caisses"],["materials","▱","Matériaux"]];
 const icons={"weapons":"M3 8h18v5H12l-2 7H6l2-7H3z","helmet":"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z","chest":"M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z","pants":"M5 2h14l2 20h-7l-2-13-2 13H3Z","gloves":"M8 22L5 17 2 12Q1 9 4 9L7 12V4Q7 1 10 2V10 2Q12 0 14 2V10 4Q16 2 18 4V11 7Q21 5 22 8V16L19 22Z","boots":"M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z","food":"M3 2h2v7h2V2h2v7h2V2h2v8q0 4-4 5v7H7v-7q-4-1-4-5z M19 2q-4 4-4 12h3v8h3V2z","ammo":"M4 8l3-6 3 6v14H4z M14 8l3-6 3 6v14h-6z","cases":"M3 7H21L23 12V21H1V12Z M1 12H23V13H1Z M10 11H14V15H10Z","materials":"M2 13h20l-3 7H5z M5 4h14l3 7H2z"};
+const marketToggle=document.getElementById("marketToggle");
+const marketContent=document.getElementById("marketContent");
+marketToggle.addEventListener("click",()=>{
+ const expanded=marketContent.hidden;
+ marketContent.hidden=!expanded;
+ marketToggle.setAttribute("aria-expanded",String(expanded));
+});
 const root=document.getElementById("marketBlocks"), states=[];
 const caseRefreshButton=document.getElementById("caseOpeningRefresh");
 for(const [key,icon,name] of defs){
