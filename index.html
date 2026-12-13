@@ -77,6 +77,8 @@ gap:8px;
  #yellowCraftFloor .floorTable th,#yellowCraftFloor .floorTable td{padding-inline:2px}
  #yellowCraftFloor .craftAmounts{gap:2px}
 }
+#caseOpeningRefresh{display:grid;place-items:center;align-self:flex-start;flex:none;width:26px;height:26px;margin-inline-start:auto;padding:0;font-size:17px;line-height:1}
+#caseOpeningRefresh:disabled{opacity:.45;cursor:default}
 .case-opening-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .case-opening-table th,.case-opening-table td{padding:5px 3px;text-align:right;border-bottom:1px solid var(--line)}
 .case-opening-table thead th{color:var(--muted);font-size:11px}
@@ -120,6 +122,7 @@ gap:8px;
    <summary class="info-icon" aria-label="À propos du calcul des caisses"><span aria-hidden="true">i</span></summary>
    <p class="info-panel" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
   </details>
+  <button id="caseOpeningRefresh" type="button" aria-label="Actualiser les prix des caisses" title="Actualiser les prix des caisses" disabled><span aria-hidden="true">↻</span></button>
  </div>
  <table class="case-opening-table" aria-describedby="caseOpeningMethod">
   <thead>
@@ -321,6 +324,7 @@ const base="https://painsimulator-market.deathtroy.workers.dev";
 const defs=[["weapons","⚔","Armes"],["helmet","◈","Casques"],["chest","▣","Gilets"],["pants","▥","Pantalons"],["gloves","✋","Gants"],["boots","▰","Bottes"],["food","🍴","Nourriture"],["ammo","◎","Munitions"],["cases","▧","Caisses"],["materials","▱","Matériaux"]];
 const icons={"weapons":"M3 8h18v5H12l-2 7H6l2-7H3z","helmet":"M3 15v-3a9 9 0 0 1 18 0v3h-5v5h-5v-5z","chest":"M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z","pants":"M5 2h14l2 20h-7l-2-13-2 13H3Z","gloves":"M8 22L5 17 2 12Q1 9 4 9L7 12V4Q7 1 10 2V10 2Q12 0 14 2V10 4Q16 2 18 4V11 7Q21 5 22 8V16L19 22Z","boots":"M5 2h11l-1 4v7c0 1 1 2 3 2h2c2 0 3 2 3 4v2H3v-6l2-3z M3 22h20v1H3z","food":"M3 2h2v7h2V2h2v7h2V2h2v8q0 4-4 5v7H7v-7q-4-1-4-5z M19 2q-4 4-4 12h3v8h3V2z","ammo":"M4 8l3-6 3 6v14H4z M14 8l3-6 3 6v14h-6z","cases":"M3 7H21L23 12V21H1V12Z M1 12H23V13H1Z M10 11H14V15H10Z","materials":"M2 13h20l-3 7H5z M5 4h14l3 7H2z"};
 const root=document.getElementById("marketBlocks"), states=[];
+const caseRefreshButton=document.getElementById("caseOpeningRefresh");
 for(const [key,icon,name] of defs){
  const row=document.createElement("div");row.className="market-row";
  row.innerHTML='<strong></strong><div><div class="market-count">—</div><div class="market-track"><div class="market-fill"></div></div><div class="market-note"></div></div><div class="market-date" role="status">Chargement…</div><button type="button">↻</button>';
@@ -330,11 +334,16 @@ for(const [key,icon,name] of defs){
 }
 function tick(s){
  const left=Math.max(0,Math.ceil((s.next-Date.now())/1000));
+ const remaining=left?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"";
  s.button.disabled=s.busy||left>0;
  if(s.key==="materials")floorButton.disabled=s.button.disabled;
+ if(s.key==="cases"){
+  caseRefreshButton.disabled=s.button.disabled;
+  caseRefreshButton.title=s.busy?"Actualisation en cours…":left?"Prochain relevé dans "+remaining:"Actualiser les prix des caisses";
+ }
  if(s.busy){s.date.textContent="Chargement…";return;}
  const date=s.updated?new Date(s.updated).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"Aucun relevé";
- s.date.textContent=date+(left?" · "+Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"")+(s.error?" · "+s.error:"");
+ s.date.textContent=date+(remaining?" · "+remaining:"")+(s.error?" · "+s.error:"");
 }
 async function load(s,refresh=false){
  if(s.busy)return;
@@ -390,7 +399,9 @@ async function load(s,refresh=false){
  }
 }
 const materials=states.find(state=>state.key==="materials");
+const cases=states.find(state=>state.key==="cases");
 floorButton.addEventListener("click",()=>load(materials,true));
+caseRefreshButton.addEventListener("click",()=>load(cases,true));
 states.forEach(state=>load(state));
 setInterval(()=>states.forEach(tick),1000);
 })();
