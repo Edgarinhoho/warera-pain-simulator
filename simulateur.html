@@ -83,8 +83,8 @@ gap:8px;
 
 <div id="playerDetails" hidden></div>
 </section>
-<div class="toolbar">
-  <span id="priceStatus" class="hint">Prix non actualisés</span>
+<div class="toolbar" id="priceStatusBar" hidden style="display:none">
+  <span id="priceStatus" class="hint"></span>
 </div>
 <section class="card">
 <h2>Compétences</h2>
@@ -330,6 +330,8 @@ ids.forEach(id=>{
 
 async function updateMarketPrices(){
  const status=document.getElementById("priceStatus");
+ const bar=document.getElementById("priceStatusBar");
+ bar.hidden=false;bar.style.display="flex";
  status.textContent="Récupération des prix…";
  try {
   const results=await Promise.allSettled(["food","ammo","cases"].map(async block=>{
@@ -364,7 +366,8 @@ async function updateMarketPrices(){
   const messages=[];
   if(stale.length)messages.push("Prix non à jour : "+stale.join(", "));
   if(missing.length)messages.push("Prix non relevés : "+missing.join(", "));
-  status.textContent=messages.length?messages.join(" · "):"Prix lus dans la base commune";
+  status.textContent=messages.length?messages.join(" · "):"";
+  bar.hidden=!messages.length;bar.style.display=messages.length?"flex":"none";
  }catch(error){
   status.textContent="Erreur : "+error.message;
  }
