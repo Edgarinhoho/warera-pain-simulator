@@ -395,7 +395,7 @@ async function loadPlayer(userId,profile){
  if(u._id!==userId||!u.skills||!e||typeof e!=="object")throw Error("Profil incomplet");
  const k=u.skills;
  const values={hp:k.health?.total,armor:k.armor?.totalAfterSoftCap,dodge:k.dodge?.totalAfterSoftCap,greenChance:k.lootChance?.total,precision:k.precision?.total,critChance:k.criticalChance?.total,critDamage:k.criticalDamages?.total};
- if(Object.values(values).some(v=>typeof v!=="number"||!Number.isFinite(v)))throw Error("Caractéristiques manquantes");
+ for(const [id,v] of Object.entries(values)){if(typeof v!=="number"||!Number.isFinite(v)){if(["hp","armor","dodge","greenChance"].includes(id))throw Error("Caractéristique manquante : "+id);delete values[id];}}
  // The existing simulator models the debuff phase only.
  const a=k.attack, buff=Number(a?.buffsPercent??0), debuff=Number(a?.debuffsPercent??0);
  // Normalize a single active modifier; combined modifiers are not verified.
@@ -421,9 +421,9 @@ async function loadPlayer(userId,profile){
  const rawArmor=Number(k.armor?.total),rawDodge=Number(k.dodge?.total);
  set("armor",armorDelta===0?values.armor:soft(rawArmor,armorDelta));
  set("dodge",dodgeDelta===0?values.dodge:soft(rawDodge,dodgeDelta));
- set("precision",values.precision+delta("gloves","precision"));
- set("critChance",values.critChance+delta("weapon","criticalChance"));
- set("critDamage",values.critDamage+delta("helmet","criticalDamages"));
+ if(Number.isFinite(values.precision))set("precision",values.precision+delta("gloves","precision"));
+ if(Number.isFinite(values.critChance))set("critChance",values.critChance+delta("weapon","criticalChance"));
+ if(Number.isFinite(values.critDamage))set("critDamage",values.critDamage+delta("helmet","criticalDamages"));
  if("attack" in values){const base=Number(k.attack?.value)+Number(original.weapon?.skills?.attack??0)+Number(k.attack?.mastery??0);if(base>0)set("attack",values.attack*(base+delta("weapon","attack"))/base);}
  calculate();
  }
@@ -500,8 +500,8 @@ async function loadPlayer(userId,profile){
  calculate();
 }
 async function runPlayerImport(){
- importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;document.getElementById("bounty").disabled=true;document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
  try{
+ importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;document.getElementById("bounty").disabled=true;document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
  const q=playerQuery.value.trim();if(!q)throw Error("Saisir un pseudo ou un identifiant");
  if(/^[a-f0-9]{24}$/i.test(q)){await loadPlayer(q);return;}
  const ids=await playerApi("search.searchUsers",{searchText:q});
