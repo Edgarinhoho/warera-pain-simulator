@@ -13,7 +13,7 @@ main{max-width:850px;margin:0 auto;padding:20px 14px 40px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:13px 0}
 h2{font-size:17px;margin:0 0 12px}
 .field{display:grid;grid-template-columns:minmax(0,1fr) 125px;align-items:center;gap:12px;margin:9px 0}
-label{font-size:14px}.field input,.field select{width:100%;background:#0f1720;border:1px solid #526477;border-radius:8px;color:var(--text);padding:9px 10px;font:inherit;text-align:right;min-width:0}main section.card .field input,main section.card .field select{height:36px;box-sizing:border-box;padding-top:0;padding-bottom:0}
+label{font-size:14px}.field input,.field select{width:100%;background:#0f1720;border:1px solid #526477;border-radius:8px;color:var(--text);padding:9px 10px;font:inherit;text-align:right;min-width:0}main section.card .field input,main section.card .field select{height:34px;box-sizing:border-box;padding-top:0;padding-bottom:0}
 input:focus{outline:2px solid var(--accent);border-color:transparent}
 button{border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);padding:10px 14px;font:inherit;cursor:pointer}
 button:hover{border-color:var(--accent)}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
@@ -75,8 +75,8 @@ gap:8px;
 </div>
 <section class="card">
 <div class="field" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0">
-<button id="importPlayer" style="padding:6px 14px">Importer joueur</button>
-<input id="playerQuery" type="text" aria-label="Pseudo ou identifiant" autocomplete="off" style="width:180px;max-width:45%;text-align:left;padding-top:6px;padding-bottom:6px" list="painPlayerHistory"><datalist id="painPlayerHistory"></datalist>
+<button id="importPlayer" style="height:34px;box-sizing:border-box;padding:0 14px">Importer joueur</button>
+<input id="playerQuery" type="text" aria-label="Pseudo ou identifiant" autocomplete="off" style="width:180px;max-width:45%;text-align:left;height:34px;padding-top:0;padding-bottom:0" list="painPlayerHistory"><datalist id="painPlayerHistory"></datalist>
 
 <div id="playerStatus" class="hint" role="status" style="margin:0"></div><div id="playerProfileInfo"></div>
 </div>
