@@ -53,6 +53,7 @@ gap:8px;
 .case-opening-table tbody tr:last-child>*{border-bottom:0}
 .case-opening-table td:last-child{font-weight:700}
 .case-opening-table td{white-space:nowrap}
+.case-opening-table .materialCoin{width:14px;height:12px;color:#d5ae39;vertical-align:-1px;margin-left:4px}
 .case-green{color:#7cc7a3;--crate-lid:#81b465;--crate-body:#3b623c;--crate-edge:#a2c891}
 .case-red{color:#ff8f8f;--crate-lid:#b97474;--crate-body:#713e47;--crate-edge:#e9a1a1}
 .case-label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -139,6 +140,15 @@ const caseRarityChances={
 let caseMarket=[];
 const caseMoney=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3});
 const caseDelta=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3,signDisplay:"exceptZero"});
+const caseCoin=document.querySelector("#materialPrices .materialCoin").cloneNode(true);
+caseCoin.removeAttribute("aria-hidden");
+caseCoin.setAttribute("role","img");
+caseCoin.setAttribute("aria-label","pièces");
+
+function renderCaseAmount(cell,text,withCoin){
+ cell.textContent=text;
+ if(withCoin)cell.append(caseCoin.cloneNode(true));
+}
 
 function estimateCaseContents(chances,estimates){
  let value=0,approximate=false;
@@ -161,10 +171,10 @@ function renderCaseOpening(){
   const contents=estimateCaseContents(caseRarityChances[code],estimates);
   const net=contents&&cost!==null?contents.value-cost:null;
   const prefix=contents?.approximate?"≈ ":"";
-  row.querySelector("[data-case-cost]").textContent=cost!==null?caseMoney.format(cost)+" $":quote?.priceStale?"Non à jour":"—";
-  row.querySelector("[data-case-value]").textContent=contents?prefix+caseMoney.format(contents.value)+" $":"—";
+  renderCaseAmount(row.querySelector("[data-case-cost]"),cost!==null?caseMoney.format(cost):quote?.priceStale?"Non à jour":"—",cost!==null);
+  renderCaseAmount(row.querySelector("[data-case-value]"),contents?prefix+caseMoney.format(contents.value):"—",Boolean(contents));
   const result=row.querySelector("[data-case-net]");
-  result.textContent=net===null?"—":prefix+caseDelta.format(net)+" $";
+  renderCaseAmount(result,net===null?"—":prefix+caseDelta.format(net),net!==null);
   result.classList.toggle("positive",net!==null&&net>=0.0005);
   result.classList.toggle("negative",net!==null&&net<=-0.0005);
  }
