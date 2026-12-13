@@ -86,7 +86,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 
   <div class="field" style="display:flex;align-items:center;gap:12px;margin:0">
     <div style="display:inline-flex;align-items:center;gap:6px"><details class="info-bubble"><summary class="info-icon" aria-label="À propos de la prime"><span aria-hidden="true">i</span></summary><p class="info-panel">Prime pour 1M de dégâts</p></details><label for="bounty">Prime</label></div>
-    <input id="bounty" type="number" step="5" value="0" style="width:120px">
+    <input id="bounty" disabled type="number" step="5" value="0" style="width:120px">
   </div>
   <div class="netbox"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><details class="info-bubble"><summary class="info-icon" aria-label="À propos du bénéfice calculé"><span aria-hidden="true">i</span></summary><p class="info-panel">Le bénéfice calculé ne prend pas compte les éventuels butins de bataille</p></details><div class="net" id="topNet">—</div></div></div>
 </div>
@@ -145,27 +145,27 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 <div class="twocol">
   <div class="field">
     <label for="attack">Attaque (débuff appliqué)</label>
-    <input id="attack" type="number" step="1" value="245">
+    <input id="attack" type="number" step="1" value="">
   </div>
 
   <div class="field">
     <label for="precision">Précision (%)</label>
-    <input id="precision" type="number" step="any" value="100">
+    <input id="precision" type="number" step="any" value="">
   </div>
 
   <div class="field">
     <label for="critChance">Chance de critique (%)</label>
-    <input id="critChance" type="number" step="any" value="55">
+    <input id="critChance" type="number" step="any" value="">
   </div>
 
   <div class="field">
     <label for="critDamage">Dégâts critiques supplémentaires (%)</label>
-    <input id="critDamage" type="number" step="any" value="270">
+    <input id="critDamage" type="number" step="any" value="">
   </div>
 
   <div class="field">
     <label for="battle">Bonus d'attaque bataille (%)</label>
-    <input id="battle" type="number" step="any" value="70">
+    <input id="battle" type="number" step="any" value="">
   </div>
 </div>
 </section>
@@ -263,6 +263,7 @@ function calculate(){
  const incoming=10*(1-armor/100)*(1-dodge/100);
  const attacks=incoming>0?recovered/incoming:0;
 
+ const offenseReady=["attack","battle","precision","critChance","critDamage"].every(id=>document.getElementById(id).value.trim()!==""&&Number.isFinite(get(id)));
  const effectiveAttack=get("attack")*(1+get("battle")/100);
 
  const precision=Math.max(0,Math.min(100,get("precision")))/100;
@@ -271,7 +272,7 @@ function calculate(){
  const avgDamage=effectiveAttack*((1-precision)*.5+precision*(1+crit*get("critDamage")/100));
  const totalDamage=attacks*avgDamage;
 
- const bountyGain=totalDamage/1000000*get("bounty");
+ const bountyGain=offenseReady?totalDamage/1000000*get("bounty"):0;
  const greenGain=attacks*get("greenChance")/100*get("greenValue");
  const redGain=attacks*get("greenChance")/10000*get("redValue");
 
@@ -291,19 +292,20 @@ function calculate(){
  const redMissing=staleMarketInputs.has("redValue");
  const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing;
  const gainMissing=greenMissing||redMissing;
- const resultMissing=costMissing||gainMissing;
+ const primeMissing=get("bounty")!==0&&!offenseReady;
+ const resultMissing=costMissing||gainMissing||primeMissing;
 
  put("recovered",number(recovered));
  put("incoming",number(incoming,3));
  put("attacks",number(attacks,3));
- put("effectiveAttack",number(effectiveAttack));
- put("avgDamage",number(avgDamage));
- put("totalDamage",number(totalDamage));
+ put("effectiveAttack",offenseReady?number(effectiveAttack):"—");
+ put("avgDamage",offenseReady?number(avgDamage):"—");
+ put("totalDamage",offenseReady?number(totalDamage):"—");
 
  put("greenGain",greenMissing?"—":money(greenGain));
  put("redGain",redMissing?"—":money(redGain));
- put("bountyGain",money(bountyGain));
- put("totalGain",gainMissing?"—":money(totalGain));
+ put("bountyGain",primeMissing?"—":money(bountyGain));
+ put("totalGain",gainMissing||primeMissing?"—":money(totalGain));
 
  put("foodCost",foodMissing?"—":money(foodCost));
  put("ammoCost",ammoMissing?"—":money(ammoCost));
@@ -395,7 +397,11 @@ async function loadPlayer(userId,profile){
  const values={hp:k.health?.total,armor:k.armor?.totalAfterSoftCap,dodge:k.dodge?.totalAfterSoftCap,greenChance:k.lootChance?.total,precision:k.precision?.total,critChance:k.criticalChance?.total,critDamage:k.criticalDamages?.total};
  if(Object.values(values).some(v=>typeof v!=="number"||!Number.isFinite(v)))throw Error("Caractéristiques manquantes");
  // The existing simulator models the debuff phase only.
- if(k.attack?.debuffsPercent===60&&!k.attack?.buffsPercent&&Number.isFinite(k.attack?.total))values.attack=k.attack.total;
+ const a=k.attack, buff=Number(a?.buffsPercent??0), debuff=Number(a?.debuffsPercent??0);
+ // Normalize a single active modifier; combined modifiers are not verified.
+ if(Number.isFinite(a?.total)&&Number.isFinite(buff)&&Number.isFinite(debuff)&&buff>=0&&debuff>=0&&!(buff&&debuff)&&1+(buff-debuff)/100>0)values.attack=Math.round(a.total/(1+(buff-debuff)/100)*0.4*100)/100;
+ document.getElementById("attack").value="";
+ document.getElementById("battle").value="";
  for(const [id,value] of Object.entries(values))document.getElementById(id).value=value;
  const names={weapon:"Arme",helmet:"Casque",chest:"Gilet",pants:"Pantalon",gloves:"Gants",boots:"Bottes"};
  const weapons={knife:0,gun:1,rifle:2,sniper:3,tank:4,jet:5};
@@ -489,11 +495,12 @@ async function loadPlayer(userId,profile){
  playerStatus.textContent="OK";setInfoBubble(playerStatus,"attack" in values?"Import réussi":"Import réussi — attaque sous malus à renseigner manuellement","Détail de l’import");
  const profileInfo="Bonus stratégiques : "+Object.entries({health:"Vie",precision:"Précision",lootChance:"Chance de Butin"}).filter(([a])=>k[a]?.strategic).map(([a,label])=>label+" +"+k[a].strategic).join(", ")+" | Munitions : "+(e.ammo||"Aucune");
  setInfoBubble(document.getElementById("playerProfileInfo"),profileInfo,"Détails du profil importé",true);
+ document.getElementById("bounty").disabled=false;
  window.painRememberPlayer?.(u.username);try{localStorage.setItem("pain:playerQuery",u.username);}catch{}
  calculate();
 }
 async function runPlayerImport(){
- importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
+ importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;document.getElementById("bounty").disabled=true;document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
  try{
  const q=playerQuery.value.trim();if(!q)throw Error("Saisir un pseudo ou un identifiant");
  if(/^[a-f0-9]{24}$/i.test(q)){await loadPlayer(q);return;}
