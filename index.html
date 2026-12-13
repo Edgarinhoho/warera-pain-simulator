@@ -56,7 +56,6 @@ gap:8px;
 .case-opening-table .materialCoin{width:14px;height:12px;color:#d5ae39;vertical-align:-1px;margin-left:4px}
 .case-green{color:#7cc7a3;--crate-lid:#81b465;--crate-body:#3b623c;--crate-edge:#a2c891}
 .case-red{color:#ff8f8f;--crate-lid:#b97474;--crate-body:#713e47;--crate-edge:#e9a1a1}
-.case-label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .case-icon{
  position:relative;display:inline-block;flex:none;width:24px;height:15px;
  border:1px solid var(--crate-edge);border-radius:3px;
@@ -70,7 +69,6 @@ gap:8px;
  .case-opening-table{font-size:11px}
  .case-opening-table th,.case-opening-table td{padding-inline:2px}
  .case-opening-table .materialCoin{width:11px;margin-left:2px}
- .case-label{gap:4px}
  .case-icon{width:22px}
 }
 </style></head><body>
@@ -86,8 +84,8 @@ gap:8px;
    <tr><th scope="col">Caisse</th><th scope="col">Prix du marché</th><th scope="col">Revente moyenne</th><th scope="col">Gain / perte</th></tr>
   </thead>
   <tbody>
-   <tr data-case-opening="case1"><th scope="row" class="case-green"><span class="case-label"><span class="case-icon" aria-hidden="true"></span>Verte</span></th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
-   <tr data-case-opening="case2"><th scope="row" class="case-red"><span class="case-label"><span class="case-icon" aria-hidden="true"></span>Rouge</span></th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
+   <tr data-case-opening="case1"><th scope="row" class="case-green" aria-label="Caisse verte"><span class="case-icon" aria-hidden="true"></span></th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
+   <tr data-case-opening="case2"><th scope="row" class="case-red" aria-label="Caisse rouge"><span class="case-icon" aria-hidden="true"></span></th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
   </tbody>
  </table>
  <p class="hint" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
