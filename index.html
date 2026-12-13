@@ -53,8 +53,18 @@ gap:8px;
 .case-opening-table tbody tr:last-child>*{border-bottom:0}
 .case-opening-table td:last-child{font-weight:700}
 .case-opening-table td{white-space:nowrap}
-.case-green{color:#7cc7a3}
-.case-red{color:#ff8f8f}
+.case-green{color:#7cc7a3;--crate-lid:#81b465;--crate-body:#3b623c;--crate-edge:#a2c891}
+.case-red{color:#ff8f8f;--crate-lid:#b97474;--crate-body:#713e47;--crate-edge:#e9a1a1}
+.case-label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.case-icon{
+ position:relative;display:inline-block;flex:none;width:24px;height:15px;
+ border:1px solid var(--crate-edge);border-radius:3px;
+ background:linear-gradient(var(--crate-lid) 0 36%,#252b2a 36% 48%,var(--crate-body) 48%);
+ box-shadow:inset 0 -2px 0 #0005;
+}
+.case-icon::before,.case-icon::after{content:"";position:absolute;left:50%;transform:translateX(-50%)}
+.case-icon::before{top:-4px;width:10px;height:4px;border:1px solid var(--crate-edge);border-radius:2px 2px 0 0}
+.case-icon::after{top:4px;width:5px;height:5px;border-radius:1px;background:var(--crate-edge);box-shadow:0 1px 1px #0006}
 </style></head><body>
 <nav class="site-nav" aria-label="Navigation principale"><a href="./simulateur.html">Simulateur</a><a href="./marche.html">Opti Armure &amp; Esquive</a><a href="./painsimulator-market.html">Rapport qualité/prix</a></nav>
 <main><header><h1>Tableau de Bord</h1></header>
@@ -68,8 +78,8 @@ gap:8px;
    <tr><th scope="col">Caisse</th><th scope="col">Prix du marché</th><th scope="col">Revente moyenne</th><th scope="col">Gain / perte</th></tr>
   </thead>
   <tbody>
-   <tr data-case-opening="case1"><th scope="row" class="case-green">Verte</th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
-   <tr data-case-opening="case2"><th scope="row" class="case-red">Rouge</th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
+   <tr data-case-opening="case1"><th scope="row" class="case-green"><span class="case-label"><span class="case-icon" aria-hidden="true"></span>Verte</span></th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
+   <tr data-case-opening="case2"><th scope="row" class="case-red"><span class="case-label"><span class="case-icon" aria-hidden="true"></span>Rouge</span></th><td data-case-cost>—</td><td data-case-value>—</td><td data-case-net>—</td></tr>
   </tbody>
  </table>
  <p class="hint" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
