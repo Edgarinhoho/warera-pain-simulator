@@ -115,7 +115,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 </section>
 
 <section class="card">
-<h2>Dépenses</h2>
+<h2>Marchandises</h2>
 <div class="twocol">
   <div class="field"><label for="greenValue" class="case-green" title="Valeur caisse verte" aria-label="Valeur caisse verte"><span class="case-icon" aria-hidden="true"></span></label><input id="greenValue" type="number" step="0.001" value="3.799"></div>
   <div class="field"><label for="redValue" class="case-red" title="Valeur caisse rouge" aria-label="Valeur caisse rouge"><span class="case-icon" aria-hidden="true"></span></label><input id="redValue" type="number" step="0.001" value="24.698"></div>
@@ -140,14 +140,6 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
     <input id="ammo" type="number" step="0.001" value="0.198">
   </div>
 
-  <div class="field">
-  <label for="equip">Valeur moyenne équipements verts (stat range max)</label>
-  <div>
-    <input id="equip" type="number" step="0.01" value="4.51">
-    <div style="color:red; font-weight:bold; font-size:12px; margin-top:3px;">
-      Prix manuel
-    </div>
-  </div>
 </div>
 </section>
 
@@ -220,7 +212,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 </main>
 <script>
 
-const ids=["hp","armor","dodge","greenChance","greenValue","redValue","foodType","breadPrice","steakPrice","fishPrice","ammo","equip","attack","battle","precision","critChance","critDamage","bounty"];
+const ids=["hp","armor","dodge","greenChance","greenValue","redValue","foodType","breadPrice","steakPrice","fishPrice","ammo","attack","battle","precision","critChance","critDamage","bounty"];
 
 const defaults={
  hp:160,
@@ -234,7 +226,7 @@ breadPrice:1.567,
 steakPrice:2.932,
 fishPrice:7.185,
  ammo:.198,
- equip:4.54,
+
  attack:247,
  battle:60,
  precision:100,
@@ -263,6 +255,7 @@ const marketPriceFields={
  greenValue:["case1","Caisse verte"],
  redValue:["case2","Caisse rouge"]
 };
+const equipmentWearPrices=new Map();
 const automaticPrices=new Set();
 const staleMarketInputs=new Set();
 
@@ -286,8 +279,10 @@ function calculate(){
  const redGain=attacks*get("greenChance")/10000*get("redValue");
 
  const ammoCost=attacks*get("ammo");
- const pistolWear=attacks*get("equip")*.01;
- const otherWear=attacks*get("equip")*.01*5*(1-dodge/100);
+ const weaponMissing=!equipmentWearPrices.has("weapon");
+ const otherMissing=["helmet","chest","pants","gloves","boots"].some(s=>!equipmentWearPrices.has(s));
+ const pistolWear=attacks*(equipmentWearPrices.get("weapon")??0)*.01;
+ const otherWear=attacks*.01*(1-dodge/100)*["helmet","chest","pants","gloves","boots"].reduce((sum,s)=>sum+(equipmentWearPrices.get(s)??0),0);
 
  const totalGain=greenGain+redGain+bountyGain;
  const totalCost=foodCost+ammoCost+pistolWear+otherWear;
@@ -297,7 +292,7 @@ function calculate(){
  const ammoMissing=staleMarketInputs.has("ammo");
  const greenMissing=staleMarketInputs.has("greenValue");
  const redMissing=staleMarketInputs.has("redValue");
- const costMissing=foodMissing||ammoMissing;
+ const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing;
  const gainMissing=greenMissing||redMissing;
  const resultMissing=costMissing||gainMissing;
 
@@ -315,8 +310,8 @@ function calculate(){
 
  put("foodCost",foodMissing?"—":money(foodCost));
  put("ammoCost",ammoMissing?"—":money(ammoCost));
- put("pistolWear",money(pistolWear));
- put("otherWear",money(otherWear));
+ put("pistolWear",weaponMissing?"—":money(pistolWear));
+ put("otherWear",otherMissing?"—":money(otherWear));
  put("totalCost",costMissing?"—":money(totalCost));
 
  put("net",resultMissing?"—":money(net));
@@ -455,7 +450,9 @@ async function loadPlayer(userId,profile){
  return d?.rows?.find(r=>r.code===item.code&&Number(r.stats?.[key]??r[key])===Number(value)&&(slot!=="weapon"||Number(r.stats?.criticalChance??r.criticalChance)===Number(item.skills?.criticalChance)))??null;
  }
  function renderEquipment(){
+ equipmentWearPrices.clear();
  playerDetails.replaceChildren();
+ calculate();
  const bulk=document.createElement("div");bulk.className="bulkEquip";
  const bulkLabel=document.createElement("span");bulkLabel.textContent="Équipement complet :";bulk.append(bulkLabel);
  colors.forEach((color,i)=>{const b=document.createElement("button");b.type="button";b.style.background=color;b.title=["Gris","Vert","Bleu","Violet","Jaune","Rouge"][i]+" — statistiques maximales";b.setAttribute("aria-label",b.title);
@@ -481,7 +478,7 @@ async function loadPlayer(userId,profile){
  const priceLine=document.createElement("div");priceLine.className="equipPrice";priceLine.innerHTML='<span>…</span><svg viewBox="0 0 24 20" aria-hidden="true"><ellipse cx="12" cy="6" rx="11" ry="5" fill="currentColor"/><path d="M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z" fill="currentColor"/><path d="M5 12v4 M10 14v4 M15 14v4 M20 12v4" stroke="#151b20" stroke-width="1.7"/></svg>';
  const priceText=priceLine.firstElementChild;
  tile.append(priceLine);
- equipmentPrice(slot,item,rarity).then(row=>{const p=Number(row?.averagePrice);priceText.textContent=row?.priceStale?"Non à jour":Number.isFinite(p)&&p>0?p.toFixed(2):"—";const description=row?.priceStale?"Prix non à jour":Number.isFinite(p)&&p>0?(row.provisional?"Prix provisoire":"Prix moyen du marché"):"Prix non disponible dans les relevés actuels";setInfoBubble(priceLine,description,"Détail du prix de l’équipement");});
+ equipmentPrice(slot,item,rarity).then(row=>{const p=Number(row?.averagePrice);if(!tile.isConnected)return;if(!row?.priceStale&&Number.isFinite(p)&&p>0)equipmentWearPrices.set(slot,p);calculate();priceText.textContent=row?.priceStale?"Non à jour":Number.isFinite(p)&&p>0?p.toFixed(2):"—";const description=row?.priceStale?"Prix non à jour":Number.isFinite(p)&&p>0?(row.provisional?"Prix provisoire":"Prix moyen du marché"):"Prix non disponible dans les relevés actuels";setInfoBubble(priceLine,description,"Détail du prix de l’équipement");});
  equipTop.tabIndex=0;equipTop.setAttribute("role","button");equipTop.setAttribute("aria-label",name+" — modifier");
  tile.title=name+" — modifier";
  tile.addEventListener("click",ev=>{if(!ev.target.closest(".info-bubble"))editEquipment(slot);});
