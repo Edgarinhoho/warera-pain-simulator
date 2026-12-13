@@ -82,7 +82,7 @@ function renderCraftYield(multiplier){
  if(missing||!cost){cell.title="Prix manquants pour au moins un type";return;}
  const y=value-cost;
  cell.textContent=(coverage<.99999||provisional?"≈":"")+(y>=0?"+":"")+y.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2});
- cell.style.color=y>=0?"#45ad65":"#e45555";const percent=100*y/cost;pct.textContent=(coverage<.99999||provisional?"≈":"")+(percent>=0?"+":"")+percent.toFixed(1).replace(".",",")+" %";pct.style.color=cell.style.color;
+ cell.style.color=y>=0?"#45ad65":"#e45555";const percent=100*y/cost;pct.textContent=(coverage<.99999||provisional?"≈":"")+(percent>=0?"+":"")+percent.toFixed(1).replace(".",",")+"%";pct.style.color=cell.style.color;
  cell.title="Couverture pondérée : "+(coverage*100).toFixed(1)+" % · Revente moyenne estimée : "+value.toFixed(3)+" · Gain ou perte brute hors taxes · Moyennes des combinaisons connues"+(provisional?" · Prix provisoires":"");pct.title=cell.title;
  });
 }
