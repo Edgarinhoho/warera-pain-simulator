@@ -132,7 +132,7 @@ gap:8px;
   <h2 id="caseOpeningTitle">Ouverture de caisses</h2>
   <details class="info-bubble">
    <summary class="info-icon" aria-label="À propos du calcul des caisses"><span aria-hidden="true">i</span></summary>
-   <p class="info-panel" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Pour les options cochées, la ferraille est valorisée au prix relevé sur le tableau de bord. Pour les objets bleus, le seuil est inclus. Il s’applique à la chance de critique des armes et à la statistique principale des gilets, pantalons, gants et bottes. Les casques ont leur propre seuil en dégâts critiques. Au-delà du seuil, le calcul retient la valeur de revente. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
+   <p class="info-panel" id="caseOpeningMethod">Estimations brutes par caisse, hors taxes, pondérées par les chances du jeu. Pour les options cochées, la ferraille est valorisée au prix relevé sur le tableau de bord. Pour les objets bleus, le seuil est inclus. Il s’applique à la chance de critique des armes et à la statistique principale des gilets, pantalons, gants et bottes. Pour les casques, le mode Auto transpose le seuil bleu de 11–15 vers 31–50 dégâts critiques, avec un arrondi à l’entier le plus proche. Un seuil manuel reste disponible. Au-delà du seuil, le calcul retient la valeur de revente. Le signe ≈ indique des prix provisoires ou une couverture incomplète.</p>
   </details>
   <button id="caseOpeningRefresh" type="button" aria-label="Actualiser les prix des caisses" title="Actualiser les prix des caisses" disabled><span aria-hidden="true">↻</span></button>
  </div>
@@ -153,7 +153,7 @@ gap:8px;
    <div class="case-salvage-blue">
     <label><input type="checkbox" value="rare" checked>Bleu</label>
     <label>jusqu’à <select id="caseSalvageBlueMax" aria-label="Seuil de démantèlement des objets bleus hors casques"><option>11</option><option>12</option><option selected>13</option><option>14</option><option>15</option></select> inclus</label>
-    <label>Casques <select id="caseSalvageHelmetMax" aria-label="Seuil de démantèlement des casques bleus en dégâts critiques"><option value="">Revente</option><option value="31">≤ 31</option><option value="32">≤ 32</option><option value="33">≤ 33</option><option value="34">≤ 34</option><option value="35">≤ 35</option><option value="36">≤ 36</option><option value="37">≤ 37</option><option value="38">≤ 38</option><option value="39">≤ 39</option><option value="40">≤ 40</option><option value="41">≤ 41</option><option value="42">≤ 42</option><option value="43">≤ 43</option><option value="44">≤ 44</option><option value="45">≤ 45</option><option value="46">≤ 46</option><option value="47">≤ 47</option><option value="48">≤ 48</option><option value="49">≤ 49</option><option value="50">≤ 50</option></select></label>
+    <label>Casques <select id="caseSalvageHelmetMax" aria-label="Seuil de démantèlement des casques bleus en dégâts critiques"><option value="proportional" selected>Auto (≤ 41)</option><option value="">Revente</option><option value="31">≤ 31</option><option value="32">≤ 32</option><option value="33">≤ 33</option><option value="34">≤ 34</option><option value="35">≤ 35</option><option value="36">≤ 36</option><option value="37">≤ 37</option><option value="38">≤ 38</option><option value="39">≤ 39</option><option value="40">≤ 40</option><option value="41">≤ 41</option><option value="42">≤ 42</option><option value="43">≤ 43</option><option value="44">≤ 44</option><option value="45">≤ 45</option><option value="46">≤ 46</option><option value="47">≤ 47</option><option value="48">≤ 48</option><option value="49">≤ 49</option><option value="50">≤ 50</option></select></label>
    </div>
   </div>
   <p class="hint case-salvage-status" id="caseSalvageStatus" role="status"></p>
@@ -279,7 +279,9 @@ function renderCaseOpening(){
  const salvageBlue=salvage.has("rare");
  caseSalvageBlueMax.disabled=caseSalvageHelmetMax.disabled=!salvageBlue;
  const blueMax=Number(caseSalvageBlueMax.value);
- const helmetMax=Number(caseSalvageHelmetMax.value);
+ const proportionalHelmetMax=Math.round(31+(blueMax-11)*(50-31)/(15-11));
+ caseSalvageHelmetMax.querySelector('option[value="proportional"]').textContent=`Auto (≤ ${proportionalHelmetMax})`;
+ const helmetMax=caseSalvageHelmetMax.value==="proportional"?proportionalHelmetMax:Number(caseSalvageHelmetMax.value);
  caseSalvageStatus.textContent=salvage.size&&caseScrapPrice===null?"Prix de la ferraille indisponible":"";
  const estimates=craftRarities.map((rarity,index)=>{
   if(!salvage.has(rarity))return estimateEquipment(rarity);
