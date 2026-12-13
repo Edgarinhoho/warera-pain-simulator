@@ -84,7 +84,6 @@ gap:8px;
 <div id="playerDetails" hidden></div>
 </section>
 <div class="toolbar">
-  <button id="reset">Réinitialiser les valeurs</button>
   <span id="priceStatus" class="hint">Prix non actualisés</span>
 </div>
 <section class="card">
@@ -328,13 +327,6 @@ ids.forEach(id=>{
 });
  document.querySelectorAll("[data-food]").forEach(b=>b.addEventListener("click",()=>{const f=document.getElementById("foodType");f.value=b.dataset.food;f.dispatchEvent(new Event("input",{bubbles:true}));}));
 
-document.getElementById("reset").addEventListener("click",()=>{
- for(const id of ids)document.getElementById(id).value=defaults[id];
- automaticPrices.clear();
- staleMarketInputs.clear();
- document.getElementById("priceStatus").textContent="Prix manuels réinitialisés";
- calculate();
-});
 
 async function updateMarketPrices(){
  const status=document.getElementById("priceStatus");
@@ -512,7 +504,6 @@ importButton.addEventListener("click",async()=>{
  try{await Promise.all([runPlayerImport(),updateMarketPrices()]);}finally{importButton.disabled=false;}
 });
 playerChoice.addEventListener("change",async()=>{if(!playerChoice.value)return;importButton.disabled=true;playerChoice.disabled=true;try{await loadPlayer(playerChoice.value);}catch(err){playerStatus.textContent="Import impossible : "+err.message;}finally{importButton.disabled=false;playerChoice.disabled=false;}});
-document.getElementById("reset").addEventListener("click",()=>{playerDetails.hidden=true;playerChoice.hidden=true;setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Valeurs manuelles réinitialisées.";});
 
 calculate();
 
