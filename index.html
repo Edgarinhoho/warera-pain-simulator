@@ -370,8 +370,14 @@ const help=Number($("Help").value);
 const consumed=.55+.45*(8-hours)/8-reserve+.55*(2-help)*10/full;
 if(consumed<=0.000001)return;
 const total=damage/consumed;
-$("Now").textContent="+"+num(total*reserve)+" M";
-$("Future").textContent="+"+num(total*(reserve+.45*hours/8+.55*help*10/full))+" M";
+const foodNow=Math.floor(p.food+1e-9);
+const foodFuture=Math.floor(p.food+p.fr*hours+1e-9);
+const nowReserve=.55*(p.hp+foodNow*p.max*rate)/full;
+const regenWeight=p.hr+p.fr*p.max*rate;
+const healthRegen=regenWeight>0?.45*hours/8*p.hr/regenWeight:0;
+const foodRegen=regenWeight>0&&p.fr>0?.45/8*(foodFuture-foodNow)*p.max*rate/regenWeight:0;
+$("Now").textContent="+"+num(total*nowReserve)+" M";
+$("Future").textContent="+"+num(total*(nowReserve+healthRegen+foodRegen+.55*help*10/full))+" M";
 }
 async function load(){
 $("Import").disabled=true;$("Status").textContent="Recherche…";p=null;$("Profile").hidden=true;calc();
