@@ -410,7 +410,7 @@ $("Damage").addEventListener("input",()=>{$("Damage").value=$("Damage").value.re
  <h2 id="marketTitle"><button class="market-toggle" id="marketToggle" type="button" aria-expanded="false" aria-controls="marketContent">▤ BASE DE DONNÉES — MARCHÉ</button></h2>
 <details class="info-bubble">
  <summary class="info-icon" aria-label="Fonctionnement de la base de données du marché"><span aria-hidden="true">i</span></summary>
- <p class="info-panel"><strong>Équipement.</strong> La base relève jusqu’à 10 ventes récentes du même objet, à statistiques identiques et en parfait état. Le prix estimé est la moyenne des 5 ventes les plus proches de la médiane, parmi celles qui se situent à ±5 % de celle-ci. Le prix est provisoire si l’échantillon compte moins de 10 ventes ou si le filtre en retient moins de 5.
+ <p class="info-panel"><strong>Équipement.</strong> La base relève jusqu’à 10 ventes récentes du même objet, à statistiques identiques et en parfait état. Le prix estimé est la moyenne des 7 ventes restantes après exclusion des 3 moins chères. Quand moins de 10 ventes sont disponibles, le retrait est proportionnel (arrondi à l’entier inférieur) et le prix est provisoire.
 
 <strong>Nourriture, munitions, caisses et matériaux.</strong> Le relevé retient l’offre de vente la moins chère disponible sur le marché du jeu.
 
