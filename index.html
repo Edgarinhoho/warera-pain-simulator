@@ -419,7 +419,7 @@ $("Damage").addEventListener("input",()=>{$("Damage").value=$("Damage").value.re
 </div>
 <div class="market-content" id="marketContent" hidden>
 <div class="market-row market-heading"><span>Catégorie</span><span>Couverture</span><span>Actualisation</span><span></span></div><div id="marketBlocks"></div>
-<p class="hint">Actualisation indépendante par catégorie · 15 min entre deux actualisations d’un même bloc.</p><p class="hint">Couverture : prix disponibles / références. Les prix provisoires sont comptés séparément.</p>
+<p class="hint">Actualisation automatique : matériaux 15 min, équipements 30 min · 15 min entre deux relevés manuels d’un même bloc (24 maximum par jour et par catégorie).</p><p class="hint">Couverture : prix disponibles / références. Les prix provisoires sont comptés séparément.</p>
 </div>
 </section>
 <script>
@@ -452,16 +452,17 @@ function tick(s){
   caseRefreshButton.disabled=s.button.disabled;
   caseRefreshButton.title=s.busy?"Actualisation en cours…":left?"Prochain relevé dans "+remaining:"Actualiser les prix des caisses";
  }
- if(s.busy){s.date.textContent="Chargement…";return;}
+ if(s.busy&&!s.quiet){s.date.textContent="Chargement…";return;}
  const date=s.updated?new Date(s.updated).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"Aucun relevé";
  s.date.textContent=date+(remaining?" · "+remaining:"")+(s.error?" · "+s.error:"");
 }
-async function load(s,refresh=false){
+async function load(s,refresh=false,quiet=false){
  if(s.busy)return;
  s.busy=true;
- s.error="";
+ s.quiet=quiet;
+ if(!quiet)s.error="";
  tick(s);
- if(s.key==="materials")floorStatus.textContent="Récupération des prix…";
+ if(s.key==="materials"&&!quiet)floorStatus.textContent="Récupération des prix…";
  try{
   const path=refresh?"/prices/refresh":"/prices";
   const res=await fetch(base+path+"?block="+encodeURIComponent(s.key),{method:refresh?"POST":"GET",cache:"no-store"});
@@ -472,6 +473,7 @@ async function load(s,refresh=false){
    if(res.status===409)throw Error("Relevé déjà en cours");
    throw Error(res.ok?"Format non reconnu":"HTTP "+res.status);
   }
+  s.error="";
   const total=data.rows.length;
   const priced=data.rows.filter(hasCurrentPrice);
   const stale=data.rows.filter(row=>row.priceStale);
@@ -506,6 +508,7 @@ async function load(s,refresh=false){
   if(s.key==="materials")floorStatus.textContent="Prix indisponibles : "+error.message;
  }finally{
   s.busy=false;
+  s.quiet=false;
   tick(s);
  }
 }
@@ -515,5 +518,19 @@ floorButton.addEventListener("click",()=>load(materials,true));
 caseRefreshButton.addEventListener("click",()=>load(cases,true));
 states.forEach(state=>load(state));
 setInterval(()=>states.forEach(tick),1000);
+// Read only the shared snapshot (GET), never trigger a market refresh
+// from a timer. Stagger the large equipment blocks to limit KV reads.
+const rotating=states.filter(state=>craftBlocks.includes(state.key)||state.key==="cases");
+let readIndex=0,lastActivity=Date.now();
+function activity(){lastActivity=Date.now();}
+for(const event of ["pointerdown","keydown"])document.addEventListener(event,activity,{passive:true});
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"){activity();load(materials,false,true);}
+});
+setInterval(()=>{
+ if(document.visibilityState!=="visible"||Date.now()-lastActivity>15*60000)return;
+ load(materials,false,true);
+ if(rotating.length)load(rotating[readIndex++%rotating.length],false,true);
+},60000);
 })();
 </script></main><script>(()=>{const input=document.getElementById("cpQuery"),list=document.getElementById("painPlayerHistory"),key="pain:playerHistory";function read(){try{const a=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,10):[]}catch{return []}}function render(){list.replaceChildren(...read().map(name=>{const o=document.createElement("option");o.value=name;return o}))}window.painRememberPlayer=name=>{if(typeof name!=="string"||!name.trim())return;try{localStorage.setItem(key,JSON.stringify([name,...read().filter(x=>x.toLowerCase()!==name.toLowerCase())].slice(0,10)))}catch{}render()};input.addEventListener("focus",render);window.addEventListener("storage",render);render()})();</script></body></html>
