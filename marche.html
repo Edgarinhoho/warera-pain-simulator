@@ -29,7 +29,7 @@
 #optiPlayerBar input{width:180px;max-width:100%}
 #optiPlayerBar select{max-width:100%}
 #optiPlayerBar button{font-weight:700}
-#optiPlayerBar .marketRefreshGroup{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}#optiPlayerBar #marketStatus{font-size:11px;text-align:right}#optiPlayerBar #marketRefresh{white-space:nowrap}
+#optiPlayerBar .marketRefreshGroup{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}#optiPlayerBar #marketStatus{font-size:11px;text-align:right;white-space:pre-line;line-height:1.2}#optiPlayerBar #marketRefresh{white-space:nowrap}
 #optiPlayerStatus{color:var(--muted)}
 #optiPlayerStatus.error{color:var(--bad)}
 .optiPlayerSearch{position:relative;width:180px;max-width:100%}
@@ -179,7 +179,7 @@ function marketRefreshTick(){
 function marketPublish(){
  const dates=marketBlocks.map(b=>Number(marketCache.get(b)?.updatedAt)||0);
  const oldest=Math.min(...dates);
- $('marketStatus').textContent=oldest?'Dernière actualisation : '+new Date(oldest).toLocaleString('fr-FR'):'Prix en attente de collecte';
+ $('marketStatus').textContent=oldest?'Dernière actualisation :\n'+new Date(oldest).toLocaleString('fr-FR'):'Prix en attente de collecte';
  const armor=['chest','pants'].map(b=>marketCache.get(b));
  if(armor.every(Boolean)){
   armorApply({rows:armor.flatMap(d=>d.rows),errors:armor.flatMap(d=>d.errors??[]),updatedAt:Math.min(...armor.map(d=>d.updatedAt||0))});
