@@ -31,10 +31,19 @@
 #optiPlayerBar button{font-weight:700}
 #optiPlayerStatus{color:var(--muted)}
 #optiPlayerStatus.error{color:var(--bad)}
+.optiPlayerSearch{position:relative;width:180px;max-width:100%}
+#optiPlayerBar .optiPlayerSearch input{width:100%;max-width:100%}
+#optiPlayerSuggestions{position:absolute;z-index:20;top:calc(100% + 3px);left:0;min-width:100%;max-width:min(320px,85vw);max-height:210px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px #0006;padding:3px}
+#optiPlayerSuggestions[hidden]{display:none}
+#optiPlayerSuggestions [role=option]{display:block;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;cursor:pointer;border-radius:4px}
+#optiPlayerSuggestions [role=option]:hover,#optiPlayerSuggestions [aria-selected=true]{background:#344255;color:#fff}
+#optiPlayerSuggestions .optiSearchNote{padding:6px 8px;color:var(--muted);white-space:nowrap}
 </style>
 <form id="optiPlayerBar">
- <input id="optiPlayerQuery" type="text" placeholder="Pseudo ou ID" aria-label="Pseudo ou identifiant du joueur" autocomplete="off" list="optiPlayerHistory">
- <datalist id="optiPlayerHistory"></datalist>
+ <div class="optiPlayerSearch">
+  <input id="optiPlayerQuery" type="text" placeholder="Pseudo ou ID" aria-label="Pseudo ou identifiant du joueur" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="optiPlayerSuggestions">
+  <div id="optiPlayerSuggestions" role="listbox" aria-label="Suggestions de joueurs" hidden></div>
+ </div>
  <button id="optiPlayerImport" type="submit">Importer joueur</button>
  <select id="optiPlayerChoice" aria-label="Choisir un joueur" hidden></select>
  <span id="optiPlayerStatus" role="status" aria-live="polite"></span>
@@ -153,24 +162,95 @@ for(const id of ['armorLevel','armorTarget']){const el=$(id);try{let v=localStor
 <script>
 (()=>{
  const byId=id=>document.getElementById(id);
- const form=byId('optiPlayerBar'),query=byId('optiPlayerQuery'),history=byId('optiPlayerHistory'),choice=byId('optiPlayerChoice'),button=byId('optiPlayerImport'),status=byId('optiPlayerStatus');
+ const form=byId('optiPlayerBar'),query=byId('optiPlayerQuery'),suggestions=byId('optiPlayerSuggestions'),choice=byId('optiPlayerChoice'),button=byId('optiPlayerImport'),status=byId('optiPlayerStatus');
  const armor=byId('armorLevel'),dodge=byId('dodgeLevel');
  let profiles=new Map(),applying=false,imported=null;
+ let selectedSuggestion=null,options=[],activeIndex=-1,searchTimer=null,searchController=null,searchVersion=0;
+ const nameCache=new Map(),queryCache=new Map();
  function message(text,error=false){status.textContent=text;status.classList.toggle('error',error);}
  function readHistory(){try{const a=JSON.parse(localStorage.getItem('pain:playerHistory')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,10):[]}catch{return []}}
- function renderHistory(){history.replaceChildren(...readHistory().map(name=>new Option(name,name)));}
  try{query.value=localStorage.getItem('pain:playerQuery')||'';}catch{}
- renderHistory();
- query.addEventListener('focus',renderHistory);
- window.addEventListener('storage',renderHistory);
- function remember(name){try{localStorage.setItem('pain:playerQuery',name);localStorage.setItem('pain:playerHistory',JSON.stringify([name,...readHistory().filter(x=>x.toLowerCase()!==name.toLowerCase())].slice(0,10)))}catch{}renderHistory();}
- async function api(method,input){
-  const res=await fetch('https://api2.warera.io/trpc/'+method+'?input='+encodeURIComponent(JSON.stringify(input)),{cache:'no-store',credentials:'omit'});
+ function remember(name){try{localStorage.setItem('pain:playerQuery',name);localStorage.setItem('pain:playerHistory',JSON.stringify([name,...readHistory().filter(x=>x.toLowerCase()!==name.toLowerCase())].slice(0,10)))}catch{}}
+ async function api(method,input,signal){
+  const res=await fetch('https://api2.warera.io/trpc/'+method+'?input='+encodeURIComponent(JSON.stringify(input)),{cache:'no-store',credentials:'omit',signal});
   if(!res.ok)throw Error('HTTP '+res.status);
   const j=await res.json();if(j.error)throw Error(j.error.message||'Erreur API');
   const data=j.result?.data?.json??j.result?.data;
   if(data==null)throw Error('Réponse API vide');return data;
  }
+ function closeSuggestions(){
+  suggestions.hidden=true;query.setAttribute('aria-expanded','false');query.removeAttribute('aria-activedescendant');activeIndex=-1;options=[];
+ }
+ function cancelSearch(){
+  clearTimeout(searchTimer);searchController?.abort();searchController=null;searchVersion++;
+ }
+ function chooseSuggestion(item){
+  cancelSearch();selectedSuggestion=item;query.value=item.name;closeSuggestions();query.focus();
+ }
+ function drawSuggestions(items,note=''){
+  options=items;activeIndex=-1;query.removeAttribute('aria-activedescendant');suggestions.replaceChildren();
+  items.forEach((item,index)=>{
+   const el=document.createElement('div');el.id='optiPlayerSuggestion'+index;el.setAttribute('role','option');el.setAttribute('aria-selected','false');el.textContent=item.name;
+   el.addEventListener('mousedown',event=>event.preventDefault());el.addEventListener('click',()=>chooseSuggestion(item));suggestions.append(el);
+  });
+  if(note){const el=document.createElement('div');el.className='optiSearchNote';el.textContent=note;el.setAttribute('role','status');suggestions.append(el);}
+  suggestions.hidden=!items.length&&!note;query.setAttribute('aria-expanded',String(!suggestions.hidden));
+ }
+ function setActive(index){
+  if(!options.length)return;
+  activeIndex=(index+options.length)%options.length;
+  const nodes=Array.from(suggestions.querySelectorAll('[role=option]'));
+  nodes.forEach((el,i)=>el.setAttribute('aria-selected',String(i===activeIndex)));
+  query.setAttribute('aria-activedescendant',nodes[activeIndex].id);
+  nodes[activeIndex].scrollIntoView({block:'nearest'});
+ }
+ function historyMatches(q){return readHistory().filter(name=>name.toLowerCase().startsWith(q.toLowerCase())).map(name=>({name,id:null})).slice(0,6);}
+ async function getSuggestions(q,signal){
+  const key=q.toLowerCase(),cached=queryCache.get(key);
+  if(cached&&Date.now()-cached.at<120000)return cached.items;
+  const ids=await api('search.searchUsers',{searchText:q},signal);
+  if(!Array.isArray(ids))throw Error('Recherche invalide');
+  const unique=[...new Set(ids.filter(id=>typeof id==='string'))].slice(0,6);
+  const items=await Promise.all(unique.map(async id=>{
+   const hit=nameCache.get(id);if(hit&&Date.now()-hit.at<120000)return {name:hit.name,id};
+   const u=await api('user.getUserById',{userId:id},signal);
+   if(typeof u?.username!=='string')return null;
+   if(nameCache.size>=60)nameCache.delete(nameCache.keys().next().value);
+   nameCache.set(id,{name:u.username,at:Date.now()});return {name:u.username,id};
+  }));
+  const matches=items.filter(item=>item&&item.name.toLowerCase().startsWith(key));
+  if(queryCache.size>=30)queryCache.delete(queryCache.keys().next().value);
+  queryCache.set(key,{items:matches,at:Date.now()});return matches;
+ }
+ function queueSuggestions(){
+  cancelSearch();
+  const q=query.value.trim(),version=searchVersion;
+  if(button.disabled||/^[a-f0-9]{24}$/i.test(q)){closeSuggestions();return;}
+  const recent=historyMatches(q);
+  if(q.length<3){drawSuggestions(recent);return;}
+  drawSuggestions(recent,'Recherche…');
+  searchTimer=setTimeout(async()=>{
+   searchController=new AbortController();const signal=searchController.signal;
+   try{
+    const found=await getSuggestions(q,signal);
+    if(version!==searchVersion||signal.aborted||query.value.trim()!==q)return;
+    const merged=new Map(found.map(item=>[item.name.toLowerCase(),item]));
+    for(const item of recent)if(!merged.has(item.name.toLowerCase()))merged.set(item.name.toLowerCase(),item);
+    const items=[...merged.values()].slice(0,6);drawSuggestions(items,items.length?'':'Aucun pseudo trouvé');
+   }catch(error){if(version===searchVersion&&!signal.aborted)drawSuggestions(recent,'Recherche indisponible');}
+  },500);
+ }
+ query.addEventListener('input',()=>{selectedSuggestion=null;queueSuggestions();});
+ query.addEventListener('focus',()=>{if(!selectedSuggestion)queueSuggestions();});
+ query.addEventListener('keydown',event=>{
+  if(event.key==='Escape'||event.key==='Tab'){cancelSearch();closeSuggestions();return;}
+  if(suggestions.hidden||!options.length)return;
+  if(event.key==='ArrowDown'){event.preventDefault();setActive(activeIndex+1);}
+  else if(event.key==='ArrowUp'){event.preventDefault();setActive(activeIndex<0?options.length-1:activeIndex-1);}
+  else if(event.key==='Enter'&&activeIndex>=0){event.preventDefault();chooseSuggestion(options[activeIndex]);}
+ });
+ document.addEventListener('pointerdown',event=>{if(!query.parentElement.contains(event.target)){cancelSearch();closeSuggestions();}});
+ query.addEventListener('blur',event=>{if(event.relatedTarget&&!query.parentElement.contains(event.relatedTarget)){cancelSearch();closeSuggestions();}});
  function skillLevel(skill,pointsPerLevel){
   if(Number.isInteger(skill?.level)&&skill.level>=0&&skill.level<=10)return skill.level;
   if(typeof skill?.value==='number'&&Number.isInteger(skill.value/pointsPerLevel)&&skill.value>=0&&skill.value<=10*pointsPerLevel)return skill.value/pointsPerLevel;
@@ -196,8 +276,9 @@ for(const id of ['armorLevel','armorTarget']){const el=$(id);try{let v=localStor
  });
  async function runImport(){
   const q=query.value.trim();if(!q){message('Saisir un pseudo ou un identifiant',true);return;}
-  profiles=new Map();choice.hidden=true;button.disabled=true;message('Recherche…');
+  cancelSearch();closeSuggestions();profiles=new Map();choice.hidden=true;button.disabled=true;message('Recherche…');
   try{
+   if(selectedSuggestion?.id&&selectedSuggestion.name===q){applyPlayer(await api('user.getUserById',{userId:selectedSuggestion.id}));return;}
    if(/^[a-f0-9]{24}$/i.test(q)){applyPlayer(await api('user.getUserById',{userId:q}));return;}
    const ids=await api('search.searchUsers',{searchText:q});
    if(!Array.isArray(ids)||!ids.length)throw Error('Aucun joueur trouvé');
