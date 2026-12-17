@@ -56,7 +56,7 @@
 #armorPanel #armorStatus{margin-left:auto;font-size:11px;text-align:right}#armorPanel .aCustom{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;border:1px solid #344255;border-radius:6px;background:#141d29;font-size:12px}#armorPanel .aCustom label{font-size:12px;margin:0}#armorPanel .aCustom input{width:55px;height:28px;padding:4px;font-size:13px;line-height:18px}#armorPanel .aCustom .comboStepper{position:relative;display:inline-flex;flex:0 0 55px;width:55px;height:28px;margin-left:-5px}#armorPanel .aCustom .comboStepper input{padding-right:17px;appearance:textfield;-moz-appearance:textfield}#armorPanel .aCustom .comboStepper input::-webkit-inner-spin-button,#armorPanel .aCustom .comboStepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#armorPanel .aCustom .comboStepper input::placeholder{font-size:10px}#armorPanel .aCustom .comboStepArrows{position:absolute;right:3px;top:2px;bottom:2px;display:flex;flex-direction:column;justify-content:center}#armorPanel .aCustom .comboStepArrows button{display:grid;place-items:center;width:13px;height:12px;padding:0;min-height:0;border:0;border-radius:3px;background:transparent;color:var(--muted);line-height:1}#armorPanel .aCustom .comboStepArrows button:hover,#armorPanel .aCustom .comboStepArrows button:focus-visible{background:#ffffff18;color:var(--text)}#armorPanel .aCustom .comboStepArrows button::before{content:"";width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-bottom:4px solid currentColor}#armorPanel .aCustom .comboStepArrows button[data-step="-1"]::before{border-bottom:0;border-top:4px solid currentColor}#armorPanel #customTotal{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-weight:700;font-size:14px}#armorPanel .comboArmor{color:#a9c5cb;display:inline-flex;align-items:center;gap:2px}#armorPanel .ah{display:flex;align-items:center;justify-content:space-between}#armorPanel h2{margin:0;font-size:19px}#armorPanel button{padding:4.5px 10px;min-height:0}#armorPanel .as{overflow-x:auto}#armorPanel .ai{min-width:1000px}#armorPanel .ai{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:8px}#armorPanel .ar{display:contents}#armorPanel label{width:auto;white-space:nowrap;align-self:center;font-size:14px;margin:6px 0}#armorPanel .ar .ab{margin:6px 0}#armorGrid{grid-column:1/-1}#armorPanel .ab{position:relative;flex:1;height:24px}#armorPanel input[type=range]{appearance:none;display:block;width:100%;height:24px;margin:0;padding:0;border:0;border-radius:6px;background:#344255;cursor:pointer}#armorPanel input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:6px;background:#70b7ff}#armorPanel input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:6px;background:#70b7ff}#armorPanel .am{position:absolute;inset:0 12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;font-size:11px;color:#e5edf7}#armorPanel .am span{width:24px;flex:0 0 24px;margin:0 -12px;text-align:center}#armorPanel .am .active{color:#102033;font-weight:700}#armorGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:8px}#armorPanel .ac{background:#141d29;border:1px solid #344255;border-radius:6px;padding:3px 1px;text-align:center;font-size:14px;font-weight:400;color:#fff}#armorPanel .ac.selected{background:#253143;border-color:#70b7ff}#armorPanel .ae{display:flex;justify-content:center;gap:5px;font-weight:700}#armorPanel svg{width:14px;height:14px;vertical-align:-2px;fill:currentColor}#armorPanel .ap{color:#E5C65C;font-size:11px;white-space:nowrap}#armorPanel .aPiece{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0}#armorPanel .aPiece .ap{font-weight:400;font-size:10px}#armorPanel .acTop .ap svg{width:12px;height:12px;vertical-align:-2px;margin-right:-1px}#armorPanel .aPiece .ap svg{width:10px;height:10px}#armorPanel .acTop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:0;padding:0;margin:0 -1px}#armorPanel .acTop>span:first-child{text-align:left;padding-left:3px;font-size:13px}#armorPanel .acTop .damageMinus{font-size:11px}#armorPanel .acTop>.ap{text-align:right;justify-self:end;padding-right:3px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}#armorPanel .ae>.aPiece:last-child .ap{transform:translateX(-3px)}
 </style>
 <div class="ah"><h2><svg viewBox="0 0 24 24" style="color:#a9c5cb;width:19px;height:19px;vertical-align:-3px" aria-hidden="true"><path fill="currentColor" d="M12 2 22 6v6c0 5-4 9-10 11C6 21 2 17 2 12V6Z"/></svg> Meilleurs combos Gilet &amp; Pantalon par palier de dégâts</h2><div id="armorStatus" class="muted small" role="status"></div></div>
-<div class="as"><div class="ai"><div class="ar"><label id="al" for="armorLevel"></label><div class="ab"><input id="armorLevel" type="range" min="0" max="10" value="4"><div class="am" id="alm"></div></div></div><div id="armorGrid"></div><div class="aCustom"><strong>Combo personnalisé :</strong><label for="customChest" id="customChestIcon" title="Gilet" aria-label="Gilet"></label><span class="comboStepper"><input id="customChest" type="number" min="1" step="1" placeholder="Armure"><span class="comboStepArrows"><button type="button" data-step="1" aria-label="Augmenter l’armure du gilet"></button><button type="button" data-step="-1" aria-label="Diminuer l’armure du gilet"></button></span></span><span id="customChestPrice" class="ap">—</span><span class="muted" aria-hidden="true">·</span><label for="customPants" id="customPantsIcon" title="Pantalon" aria-label="Pantalon"></label><span class="comboStepper"><input id="customPants" type="number" min="1" step="1" placeholder="Armure"><span class="comboStepArrows"><button type="button" data-step="1" aria-label="Augmenter l’armure du pantalon"></button><button type="button" data-step="-1" aria-label="Diminuer l’armure du pantalon"></button></span></span><span id="customPantsPrice" class="ap">—</span><span id="customTotal" class="ap"><span style="color:#fff">Total :</span><span class="comboArmor"><svg viewBox="0 0 24 24" role="img" aria-label="Armure totale"><path d="M12 2 22 6v6c0 5-4 9-10 11C6 21 2 17 2 12V6Z"/></svg><span id="customArmorValue">—</span></span><span id="customTotalPrice">—</span></span><span id="customPriceDelta" style="font-size:12px;white-space:nowrap" title="Écart de prix avec le combo le moins cher pour le même palier de dégâts"></span><span id="customArmorAdvice" aria-live="polite" style="font-size:11px;color:#a9b8ca;margin-left:4px"></span></div></div></div>
+<div class="as"><div class="ai"><div class="ar"><label id="al" for="armorLevel"></label><div class="ab"><input id="armorLevel" type="range" min="0" max="10" value="4"><div class="am" id="alm"></div></div></div><div id="armorGrid"></div><div class="aCustom"><strong>Combo personnalisé :</strong><label for="customChest" id="customChestIcon" title="Gilet" aria-label="Gilet"></label><span class="comboStepper"><input id="customChest" type="number" inputmode="numeric" min="1" step="1" placeholder="Armure"><span class="comboStepArrows"><button type="button" data-step="1" aria-label="Augmenter l’armure du gilet"></button><button type="button" data-step="-1" aria-label="Diminuer l’armure du gilet"></button></span></span><span id="customChestPrice" class="ap">—</span><span class="muted" aria-hidden="true">·</span><label for="customPants" id="customPantsIcon" title="Pantalon" aria-label="Pantalon"></label><span class="comboStepper"><input id="customPants" type="number" inputmode="numeric" min="1" step="1" placeholder="Armure"><span class="comboStepArrows"><button type="button" data-step="1" aria-label="Augmenter l’armure du pantalon"></button><button type="button" data-step="-1" aria-label="Diminuer l’armure du pantalon"></button></span></span><span id="customPantsPrice" class="ap">—</span><span id="customTotal" class="ap"><span style="color:#fff">Total :</span><span class="comboArmor"><svg viewBox="0 0 24 24" role="img" aria-label="Armure totale"><path d="M12 2 22 6v6c0 5-4 9-10 11C6 21 2 17 2 12V6Z"/></svg><span id="customArmorValue">—</span></span><span id="customTotalPrice">—</span></span><span id="customPriceDelta" style="font-size:12px;white-space:nowrap" title="Écart de prix avec le combo le moins cher pour le même palier de dégâts"></span><span id="customArmorAdvice" aria-live="polite" style="font-size:11px;color:#a9b8ca;margin-left:4px"></span></div></div></div>
 <input type="hidden" id="skill" value="30"><div id="bestCombo" hidden></div><div class="muted small"><em>Prix : moyenne des 10 dernières ventes, hors les 3 moins chères</em></div></section>
 <section class="panel" id="dodgePanel">
 <style>
@@ -66,6 +66,75 @@
 <div class="dsliderwrap"><input class="slider" id="dodgeLevel" type="range" min="0" max="10" step="1" value="5" aria-label="Niveau de compétence esquive"><div class="marks" id="dodgeMarks"></div></div>
 <div class="scroll"><div class="inner" id="dodgeGrid"></div></div><div style="margin-top:8px;font-size:12px;color:var(--muted)"><span style="color:inherit;margin-right:5px"><svg viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-.9Z" fill="currentColor" stroke="currentColor" stroke-width="0.9"/></svg> <svg viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-.9Z" fill="none" stroke="currentColor" stroke-width="0.9"/><path d="M12 2v16l-6.2 3.4 1.2-7-5-5 7-.9Z" fill="currentColor"/></svg> <svg viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px" aria-hidden="true"><path d="M12 2l3 6.5 7 .9-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-.9Z" fill="none" stroke="currentColor" stroke-width="0.9"/></svg></span> : 1er, 2ème et 3ème meilleurs prix /pt d’esquive · <svg class="runner" style="width:12px;height:12px;vertical-align:-2px" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4" r="2"/><path d="M12 8l4 4 5-2 M12 8l-3 6 6 3-1 6 M9 14l-3 6 M12 8l-5 2 M2 5h6 M1 9h3 M2 13h3"/></svg>/<svg class="coin" style="color:#E5C65C" viewBox="0 0 24 20" aria-hidden="true"><ellipse cx="12" cy="6" rx="11" ry="5" fill="currentColor"/><path d="M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z" fill="currentColor"/><path d="M5 12v4 M10 14v4 M15 14v4 M20 12v4" stroke="#151b20" stroke-width="1.7"/></svg> : Prix /pt d'esquive · <svg class="coin" style="color:#E5C65C" viewBox="0 0 24 20" aria-hidden="true"><ellipse cx="12" cy="6" rx="11" ry="5" fill="currentColor"/><path d="M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z" fill="currentColor"/><path d="M5 12v4 M10 14v4 M15 14v4 M20 12v4" stroke="#151b20" stroke-width="1.7"/></svg> Prix : moyenne des 10 dernières ventes, hors les 3 moins chères.</div><div id="dodgeError" role="status" style="color:var(--bad);font-size:12px"></div>
 </section>
+<style>
+/* Mobile layout: allow the grids to wrap instead of scrolling sideways. */
+@media(max-width:760px), (max-width:1000px) and (hover:none) and (pointer:coarse){
+ .wrap{padding:10px 8px 8px}
+ .panel{padding:10px;margin:12px 0}
+ .site-header{grid-template-columns:1fr;gap:7px}
+ .site-header .site-title{justify-content:center;font-size:19px}
+ .site-header .site-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;font-size:12px}
+ .site-header .site-nav a{min-height:40px;padding:5px}
+ #optiPlayerBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:8px}
+ #optiPlayerBar .optiPlayerSearch{width:100%}
+ #optiPlayerBar input,#optiPlayerBar select,#optiPlayerBar button{min-height:38px}
+ #optiPlayerBar input{font-size:16px}
+ #optiPlayerBar #optiPlayerChoice:not([hidden]),#optiPlayerStatus{grid-column:1/-1;min-width:0}
+ #optiPlayerStatus:empty{display:none}
+ #optiPlayerBar .marketRefreshGroup{grid-column:1/-1;justify-content:flex-end;width:100%;margin-left:0}
+ #optiPlayerSuggestions [role=option]{padding:10px 8px;font-size:14px}
+ #armorPanel .ah{flex-wrap:wrap;gap:4px}
+ #armorPanel #armorStatus{margin-left:0;text-align:left}
+ #armorPanel #armorStatus:empty{display:none}
+ #armorPanel h2,#dodgePanel h2{font-size:16px;line-height:1.3}
+ #armorPanel .as{overflow:visible}
+ #armorPanel .ai{min-width:0;display:block}
+ #armorPanel .ar{display:block}
+ #armorPanel .ar label{display:block;margin:8px 0 3px;font-size:13px}
+ #armorPanel .ar .ab,#dodgePanel .dsliderwrap{height:28px;margin:5px 0 8px}
+ #armorPanel input[type=range],#dodgePanel .slider{height:28px}
+ #armorPanel input::-webkit-slider-thumb,#dodgePanel .slider::-webkit-slider-thumb{width:28px;height:28px}
+ #armorPanel input::-moz-range-thumb,#dodgePanel .slider::-moz-range-thumb{width:28px;height:28px}
+ #armorPanel .am,#dodgePanel .marks{inset:0 14px}
+ #armorPanel .am span,#dodgePanel .marks span{width:28px;flex-basis:28px;margin:0 -14px}
+ #armorGrid,#dodgePanel .dg{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:5px;margin-top:6px}
+ #armorPanel .ac{min-height:58px;padding:5px 1px}
+ #armorPanel .acTop{grid-template-columns:auto minmax(0,1fr);margin:0}
+ #armorPanel .acTop>span:first-child{padding-left:2px}
+ #armorPanel .acTop>.ap{padding-right:2px;font-size:11px}
+ #armorPanel .aCustom{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;margin-top:10px;padding:8px}
+ #armorPanel .aCustom>strong{grid-column:1/-1}
+ #armorPanel .aCustom>span.muted[aria-hidden]{display:none}
+ #armorPanel .aCustom .comboStepper{width:92px;height:36px;margin-left:0;justify-self:start}
+ #armorPanel .aCustom .comboStepper input{width:92px;height:36px;font-size:16px;padding-right:24px}
+ #armorPanel .aCustom .comboStepArrows button{width:20px;height:16px}
+ #armorPanel #customChestPrice,#armorPanel #customPantsPrice{justify-self:end}
+ #armorPanel #customTotal{grid-column:1/3;min-width:0;margin-left:0;font-size:13px;flex-wrap:wrap}
+ #armorPanel #customPriceDelta{grid-column:3;justify-self:end}
+ #armorPanel #customArmorAdvice{grid-column:1/-1;margin-left:0!important}
+ #armorPanel #customArmorAdvice:empty,#armorPanel #customPriceDelta:empty{display:none}
+ #dodgePanel .dh{gap:7px;justify-content:space-between}
+ #dodgePanel .boots{gap:3px}
+ #dodgePanel .boots svg{width:16px;height:16px}
+ #dodgePanel .dlabel{flex:0 0 100%;text-align:left;font-size:13px}
+ #dodgePanel .scroll{overflow:visible;padding-top:0;margin-top:0}
+ #dodgePanel .inner{min-width:0}
+ #dodgePanel .dc{padding:5px 2px}
+ #dodgePanel .dtop{padding:0 4px;line-height:20px}
+ #dodgePanel .dtop .ds{width:auto;text-align:left}
+ #dodgePanel .dp{font-size:13px}
+ #dodgePanel .dstar{top:9px}
+ #dodgePanel .dvalues{flex-wrap:wrap;row-gap:2px}
+ #dodgePanel .dratio{font-size:10px}
+ footer{margin-top:16px}
+}
+@media(max-width:360px){
+ #armorPanel .acTop>.ap{font-size:12px}
+ #dodgePanel .dvalues{flex-direction:column;align-items:center}
+ #dodgePanel .dratio{border-left:0;padding-left:0}
+ #dodgePanel .dh h2{font-size:15px}
+}
+</style>
 <script>
 (()=>{'use strict';
 const get=id=>document.getElementById(id),level=get('dodgeLevel'),err=get('dodgeError');
