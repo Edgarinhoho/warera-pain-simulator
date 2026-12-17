@@ -447,7 +447,11 @@ function tick(s){
  const left=Math.max(0,Math.ceil((s.next-Date.now())/1000));
  const remaining=left?Math.floor(left/60)+":"+String(left%60).padStart(2,"0"):"";
  s.button.disabled=s.busy||left>0;
- if(s.key==="materials")floorButton.disabled=s.button.disabled;
+ if(s.key==="materials"){
+   floorButton.disabled=s.button.disabled;
+   floorButton.textContent=s.busy&&!s.quiet?"Actualisation…":left?"Actualiser dans "+remaining:"Actualiser les prix";
+   floorButton.title=s.busy?"Récupération des prix…":left?"Prochain relevé manuel dans "+remaining:"Relancer le relevé de ferraille et d’acier";
+  }
  if(s.key==="cases"){
   caseRefreshButton.disabled=s.button.disabled;
   caseRefreshButton.title=s.busy?"Actualisation en cours…":left?"Prochain relevé dans "+remaining:"Actualiser les prix des caisses";
@@ -505,7 +509,7 @@ async function load(s,refresh=false,quiet=false){
   }
  }catch(error){
   s.error=error.message;
-  if(s.key==="materials")floorStatus.textContent="Prix indisponibles : "+error.message;
+  if(s.key==="materials")floorStatus.textContent=(s.updated?"Dernier relevé : "+new Date(s.updated).toLocaleString("fr-FR")+" · ":"")+error.message;
  }finally{
   s.busy=false;
   s.quiet=false;
