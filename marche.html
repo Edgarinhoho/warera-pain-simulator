@@ -150,8 +150,8 @@ function customArmor(){
   const next=tiers.filter(t=>t.min>total&&(!current||t.d<current.d)).sort((a,b)=>a.min-b.min||a.d-b.d)[0];
   if(current&&chestPrice!==null&&pantsPrice!==null){const best=findBestCombo(Math.max(0,current.min-skill));if(best){const delta=Math.round((chestPrice+pantsPrice-best.total)*100)/100;deltaEl.style.color=delta>0?'#ff6868':delta<0?'#65d68a':'#a9b8ca';deltaEl.innerHTML='('+ (delta>0?'+':delta<0?'−':'±')+Math.abs(delta).toFixed(2)+' '+aCoin+')';}}
   const parts=[];
-  if(current){const spare=Math.min(total-current.min,chest+pants-2);parts.push(spare>0?'−'+spare+' armure pour optimiser (−'+current.d.toFixed(1).replace('.',',')+' PV)':'Combo optimisé (−'+current.d.toFixed(1).replace('.',',')+' PV)');}
-  if(next)parts.push('+'+(next.min-total)+' armure pour atteindre −'+next.d.toFixed(1).replace('.',',')+' PV');
+  if(current){const spare=Math.min(total-current.min,chest+pants-2);parts.push(spare>0?'−'+spare+' armure pour optimiser (−'+current.d.toFixed(1).replace('.',',')+'PV)':'Combo optimisé (−'+current.d.toFixed(1).replace('.',',')+'PV)');}
+  if(next)parts.push('+'+(next.min-total)+' armure pour atteindre −'+next.d.toFixed(1).replace('.',',')+'PV');
   advice.textContent=parts.join(' · ')+(parts.length?'.':'');
  }
 }
