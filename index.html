@@ -346,7 +346,7 @@ function renderMaterialPrices(data){
   cell.textContent=prices[0]===null?"—":(Number(cell.dataset.floorQuantity)*prices[0]).toLocaleString("fr-FR",{minimumFractionDigits:3,maximumFractionDigits:3});
  });
  const messages=[];
- if(data.updatedAt)messages.push(new Date(data.updatedAt).toLocaleString("fr-FR"));
+ if(data.updatedAt)messages.push(new Date(data.updatedAt).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}));
  if(data.errors?.length)messages.push("Prix non actualisés : "+data.errors.map(error=>priceLabel(error.code)).join(", "));
  if(!messages.length)messages.push(craftMaterialPrices?"Prix lus dans la base commune":"Prix en attente de relevé");
  floorStatus.textContent=messages.join(" · ");
@@ -510,7 +510,7 @@ async function load(s,refresh=false,quiet=false){
   }
  }catch(error){
   s.error=error.message;
-  if(s.key==="materials")floorStatus.textContent=(s.updated?new Date(s.updated).toLocaleString("fr-FR")+" · ":"")+error.message;
+  if(s.key==="materials")floorStatus.textContent=(s.updated?new Date(s.updated).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" · ":"")+error.message;
  }finally{
   s.busy=false;
   s.quiet=false;
