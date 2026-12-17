@@ -175,7 +175,7 @@ let marketBusy=false;
 function marketRefreshTick(){
  const wait=Math.max(0,Math.ceil((Math.min(...marketBlocks.map(b=>marketNext.get(b)??0))-Date.now())/1000));
  marketBtn.disabled=marketBusy||wait>0;
- marketBtn.textContent=marketBusy?'Actualisation…':wait?'Actualiser dans '+Math.floor(wait/60)+':'+String(wait%60).padStart(2,'0'):'Actualiser les prix';
+ marketBtn.textContent=marketBusy?'Actualisation…':wait?'Actualiser dans '+Math.floor(wait/60)+':'+String(wait%60).padStart(2,'0'):'Actualiser prix';
 }
 function marketPublish(){
  const armor=['chest','pants'].map(b=>marketCache.get(b));
