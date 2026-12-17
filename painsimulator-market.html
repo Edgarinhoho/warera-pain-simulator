@@ -46,4 +46,6 @@ async function load(s){s.busy=true;tick(s);s.message.textContent='';try{show(s,a
 async function refresh(s){await load(s);}
 for(const [id,label,color] of rarities){const root=detail('rarity',label);root.style.setProperty('--accent',color);const body=el('div','body'),toolbar=el('div','toolbar'),btn=el('button'),last=el('span','muted'),message=el('p','error'),progress=el('p','muted'),bar=el('span'),history=el('p','muted'),items=el('div'),retry=el('button','','Réessayer la lecture');retry.hidden=true;const s={id,btn,last,message,progress,bar,history,items,retry,next:0,busy:false,ready:false};state[id]=s;btn.onclick=()=>refresh(s);retry.onclick=()=>{retry.hidden=true;load(s);};add(toolbar,btn,last,retry);add(body,toolbar,message,progress,add(el('div','progress'),bar),history,items);root.append(body);document.getElementById('market').append(root);load(s);}
 setInterval(()=>Object.values(state).forEach(tick),1000);
-</script></body></html>
+</script><div id="uniqueVisitors" hidden title="Visiteurs uniques estimés depuis la mise en place du compteur (un identifiant aléatoire par navigateur)" style="text-align:center;font-size:11px;color:#8291a3;padding:6px 12px 12px"></div>
+<script src="./visitor-counter.js"></script>
+</body></html>
