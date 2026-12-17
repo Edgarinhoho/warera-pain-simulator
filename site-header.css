@@ -77,3 +77,7 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Visitor count stays readable when selected, hidden against the page background otherwise. */
+#uniqueVisitors { color: var(--bg, #10151d) !important; user-select: text; }
+#uniqueVisitors::selection { color: #edf2f8; background: #35567a; }
