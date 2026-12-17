@@ -23,6 +23,22 @@
 </header>
 
 <div class="wrap">
+<style>
+#optiPlayerBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:12px}
+#optiPlayerBar input,#optiPlayerBar select,#optiPlayerBar button{height:34px;padding:0 10px;font-size:13px}
+#optiPlayerBar input{width:180px;max-width:100%}
+#optiPlayerBar select{max-width:100%}
+#optiPlayerBar button{font-weight:700}
+#optiPlayerStatus{color:var(--muted)}
+#optiPlayerStatus.error{color:var(--bad)}
+</style>
+<form id="optiPlayerBar">
+ <input id="optiPlayerQuery" type="text" placeholder="Pseudo ou ID" aria-label="Pseudo ou identifiant du joueur" autocomplete="off" list="optiPlayerHistory">
+ <datalist id="optiPlayerHistory"></datalist>
+ <button id="optiPlayerImport" type="submit">Importer joueur</button>
+ <select id="optiPlayerChoice" aria-label="Choisir un joueur" hidden></select>
+ <span id="optiPlayerStatus" role="status" aria-live="polite"></span>
+</form>
 <section class="panel" id="armorPanel">
 <style>
 #armorPanel #armorStatus{margin-left:auto;margin-right:10px;font-size:11px;text-align:right}#armorPanel .aCustom{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;border:1px solid #344255;border-radius:6px;background:#141d29;font-size:12px}#armorPanel .aCustom label{font-size:12px;margin:0}#armorPanel .aCustom input{width:55px;height:28px;padding:4px;font-size:13px;line-height:18px}#armorPanel .aCustom .comboStepper{position:relative;display:inline-flex;flex:0 0 55px;width:55px;height:28px}#armorPanel .aCustom .comboStepper input{padding-right:17px;appearance:textfield;-moz-appearance:textfield}#armorPanel .aCustom .comboStepper input::-webkit-inner-spin-button,#armorPanel .aCustom .comboStepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#armorPanel .aCustom .comboStepper input::placeholder{font-size:10px}#armorPanel .aCustom .comboStepArrows{position:absolute;right:3px;top:2px;bottom:2px;display:flex;flex-direction:column;justify-content:center}#armorPanel .aCustom .comboStepArrows button{display:grid;place-items:center;width:13px;height:12px;padding:0;min-height:0;border:0;border-radius:3px;background:transparent;color:var(--muted);line-height:1}#armorPanel .aCustom .comboStepArrows button:hover,#armorPanel .aCustom .comboStepArrows button:focus-visible{background:#ffffff18;color:var(--text)}#armorPanel .aCustom .comboStepArrows button::before{content:"";width:0;height:0;border-left:3px solid transparent;border-right:3px solid transparent;border-bottom:4px solid currentColor}#armorPanel .aCustom .comboStepArrows button[data-step="-1"]::before{border-bottom:0;border-top:4px solid currentColor}#armorPanel #customTotal{display:inline-flex;align-items:center;gap:6px;margin-left:8px;font-weight:700;font-size:14px}#armorPanel .comboArmor{color:#a9c5cb}#armorPanel .ah{display:flex;align-items:center;justify-content:space-between}#armorPanel h2{margin:0;font-size:19px}#armorPanel button{padding:4.5px 10px;min-height:0}#armorPanel .as{overflow-x:auto}#armorPanel .ai{min-width:1000px}#armorPanel .ai{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:8px}#armorPanel .ar{display:contents}#armorPanel .armor-target-label{display:flex;align-items:center;gap:6px}#armorPanel label{width:auto;white-space:nowrap;align-self:center;font-size:14px;margin:6px 0}#armorPanel .ar .ab{margin:6px 0}#armorGrid{grid-column:1/-1}#armorPanel .ab{position:relative;flex:1;height:24px}#armorPanel input[type=range]{appearance:none;display:block;width:100%;height:24px;margin:0;padding:0;border:0;border-radius:6px;background:#344255;cursor:pointer}#armorPanel input::-webkit-slider-thumb{appearance:none;width:24px;height:24px;border-radius:6px;background:#70b7ff}#armorPanel input::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:6px;background:#70b7ff}#armorPanel .am{position:absolute;inset:0 12px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;font-size:11px;color:#e5edf7}#armorPanel .am span{width:24px;flex:0 0 24px;margin:0 -12px;text-align:center}#armorPanel .am .active{color:#102033;font-weight:700}#armorGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:8px}#armorPanel .ac{background:#141d29;border:1px solid #344255;border-radius:6px;padding:3px 1px;text-align:center;font-size:14px;font-weight:400;color:#fff}#armorPanel .ac.selected{background:#253143;border-color:#70b7ff}#armorPanel .ae{display:flex;justify-content:center;gap:5px;font-weight:700}#armorPanel svg{width:14px;height:14px;vertical-align:-2px;fill:currentColor}#armorPanel .ap{color:#E5C65C;font-size:11px;white-space:nowrap}#armorPanel .aPiece{display:flex;flex-direction:column;align-items:center;flex:1;min-width:0}#armorPanel .aPiece .ap{font-weight:400;font-size:10px}#armorPanel .acTop .ap svg{width:12px;height:12px;vertical-align:-2px}#armorPanel .aPiece .ap svg{width:10px;height:10px}#armorPanel .acTop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:0;padding:0;margin:0 -1px}#armorPanel .acTop>span:first-child{text-align:center}#armorPanel .acTop>.ap{text-align:right;padding-right:6px;font-size:12px;font-weight:700;transform:translateX(-4px)}#armorPanel .ae>.aPiece:last-child .ap{transform:translateX(-3px)}
@@ -133,6 +149,75 @@ for(const button of document.querySelectorAll('#armorPanel .comboStepArrows butt
 function armorTick(){const left=Math.max(0,Math.ceil((armorNext-Date.now())/1000));$('refresh').disabled=armorBusy||left>0;$('refresh').textContent=armorBusy?'Actualisation…':left?'Actualiser dans '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Actualiser les prix';$('armorStatus').textContent=armorMessage}
 async function armorLoad(refresh=false){if(armorBusy)return;armorBusy=true;armorTick();try{const blocks=[];for(const b of ['chest','pants']){if(refresh){const res=await fetch(armorApi+'/prices/refresh?block='+b,{method:'POST'});if(!res.ok&&res.status!==429)armorMessage='Collecte partielle';}const res=await fetch(armorApi+'/prices?block='+b,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);blocks.push(await res.json());}armorApply({rows:blocks.flatMap(d=>d.rows),errors:blocks.flatMap(d=>d.errors??[]),updatedAt:Math.min(...blocks.map(d=>d.updatedAt||0)),nextUpdateAt:Math.max(...blocks.map(d=>d.nextUpdateAt||0))});}catch(e){armorMessage='Prix armure indisponibles : '+e.message}finally{armorBusy=false;armorTick()}}
 for(const id of ['armorLevel','armorTarget']){const el=$(id);try{let v=localStorage.getItem('pain:'+id);if(id==='armorTarget'){v=localStorage.getItem('pain:armorTarget:v4');if(v===null){const prior=localStorage.getItem('pain:armorTarget:v3');if(prior!==null&&/^\d+$/.test(prior)&&Number(prior)<=27)v=String(Number(prior)+2);}if(v===null){const prev=localStorage.getItem('pain:armorTarget:v2');if(prev!==null&&/^\d+$/.test(prev)&&Number(prev)<=29){const d=Number((4.6-Number(prev)/10).toFixed(1));v=String(armorTargets.findIndex(x=>x<=d));}}if(v===null){const old=localStorage.getItem('pain:armorTarget');if(old!==null&&/^\d+$/.test(old)&&Number(old)<=19)v=String(Number(old)+8)}}if(v!==null&&/^\d+$/.test(v)&&Number(v)<=Number(el.max))el.value=v}catch(e){}el.addEventListener('input',()=>{try{localStorage.setItem(id==='armorTarget'?'pain:armorTarget:v4':'pain:'+id,el.value)}catch(e){}})}$('refresh').addEventListener('click',()=>armorLoad(true));$('armorLevel').addEventListener('input',()=>{initThresholds();customArmor()});$('armorTarget').addEventListener('input',initThresholds);$('armorGrid').addEventListener('click',e=>{const cell=e.target.closest('[data-index]');if(cell){$('armorTarget').value=cell.dataset.index;try{localStorage.setItem('pain:armorTarget:v4',$('armorTarget').value)}catch(e){}initThresholds()}});initThresholds();armorLoad();setInterval(armorTick,1000);
+</script>
+<script>
+(()=>{
+ const byId=id=>document.getElementById(id);
+ const form=byId('optiPlayerBar'),query=byId('optiPlayerQuery'),history=byId('optiPlayerHistory'),choice=byId('optiPlayerChoice'),button=byId('optiPlayerImport'),status=byId('optiPlayerStatus');
+ const armor=byId('armorLevel'),dodge=byId('dodgeLevel');
+ let profiles=new Map(),applying=false,imported=null;
+ function message(text,error=false){status.textContent=text;status.classList.toggle('error',error);}
+ function readHistory(){try{const a=JSON.parse(localStorage.getItem('pain:playerHistory')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,10):[]}catch{return []}}
+ function renderHistory(){history.replaceChildren(...readHistory().map(name=>new Option(name,name)));}
+ try{query.value=localStorage.getItem('pain:playerQuery')||'';}catch{}
+ renderHistory();
+ query.addEventListener('focus',renderHistory);
+ window.addEventListener('storage',renderHistory);
+ function remember(name){try{localStorage.setItem('pain:playerQuery',name);localStorage.setItem('pain:playerHistory',JSON.stringify([name,...readHistory().filter(x=>x.toLowerCase()!==name.toLowerCase())].slice(0,10)))}catch{}renderHistory();}
+ async function api(method,input){
+  const res=await fetch('https://api2.warera.io/trpc/'+method+'?input='+encodeURIComponent(JSON.stringify(input)),{cache:'no-store',credentials:'omit'});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  const j=await res.json();if(j.error)throw Error(j.error.message||'Erreur API');
+  const data=j.result?.data?.json??j.result?.data;
+  if(data==null)throw Error('Réponse API vide');return data;
+ }
+ function skillLevel(skill,pointsPerLevel){
+  if(Number.isInteger(skill?.level)&&skill.level>=0&&skill.level<=10)return skill.level;
+  if(typeof skill?.value==='number'&&Number.isInteger(skill.value/pointsPerLevel)&&skill.value>=0&&skill.value<=10*pointsPerLevel)return skill.value/pointsPerLevel;
+  return null;
+ }
+ function applyPlayer(u){
+  const a=skillLevel(u?.skills?.armor,6),d=skillLevel(u?.skills?.dodge,4);
+  if(a===null)throw Error('Niveau de compétence Armure indisponible');
+  applying=true;
+  try{
+   armor.value=String(a);armor.dispatchEvent(new Event('input',{bubbles:true}));
+   if(d!==null){dodge.value=String(d);dodge.dispatchEvent(new Event('input',{bubbles:true}));}
+  }finally{applying=false;}
+  imported={name:u.username||u._id,armor:a,dodge:d};
+  if(typeof imported.name==='string'){query.value=imported.name;remember(imported.name);}
+  choice.hidden=true;
+  message(imported.name+' · Armure Niv. '+a+(d!==null?' · Esquive Niv. '+d:' · Esquive indisponible'));
+ }
+ for(const input of [armor,dodge])input.addEventListener('input',()=>{
+  if(applying||!imported)return;
+  const manual=Number(armor.value)!==imported.armor||(imported.dodge!==null&&Number(dodge.value)!==imported.dodge);
+  message(imported.name+(manual?' · Simulation manuelle':' · Compétences importées'));
+ });
+ async function runImport(){
+  const q=query.value.trim();if(!q){message('Saisir un pseudo ou un identifiant',true);return;}
+  profiles=new Map();choice.hidden=true;button.disabled=true;message('Recherche…');
+  try{
+   if(/^[a-f0-9]{24}$/i.test(q)){applyPlayer(await api('user.getUserById',{userId:q}));return;}
+   const ids=await api('search.searchUsers',{searchText:q});
+   if(!Array.isArray(ids)||!ids.length)throw Error('Aucun joueur trouvé');
+   for(const id of ids.slice(0,10)){
+    if(typeof id!=='string')continue;
+    const u=await api('user.getUserById',{userId:id});
+    if(!u||typeof u.username!=='string')continue;
+    if(u.username.toLowerCase()===q.toLowerCase()){applyPlayer(u);return;}
+    profiles.set(id,u);
+   }
+   if(profiles.size===1&&ids.length===1){applyPlayer(profiles.values().next().value);return;}
+   if(!profiles.size)throw Error('Aucun joueur trouvé');
+   choice.replaceChildren(new Option('Choisir un joueur',''));
+   for(const [id,u] of profiles)choice.add(new Option(u.username,id));
+   choice.hidden=false;message('Sélectionner un joueur ou préciser le pseudo.');
+  }catch(error){message('Import impossible : '+error.message,true);}finally{button.disabled=false;}
+ }
+ form.addEventListener('submit',event=>{event.preventDefault();if(!button.disabled)runImport();});
+ choice.addEventListener('change',()=>{if(!choice.value||!profiles.has(choice.value))return;try{applyPlayer(profiles.get(choice.value));}catch(error){message('Import impossible : '+error.message,true);}});
+})();
 </script>
 </body>
 </html>
