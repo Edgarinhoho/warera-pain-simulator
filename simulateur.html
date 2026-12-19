@@ -217,6 +217,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
   <div class="result"><span>Gain caisses vertes</span><strong id="greenGain">—</strong></div>
   <div class="result"><span>Gain caisses rouges</span><strong id="redGain">—</strong></div>
   <div class="result"><span>Gain prime sur dégâts</span><strong id="bountyGain">—</strong></div>
+  <div class="result"><span>Ferraille récupérée (est.) <details class="info-bubble"><summary class="info-icon" aria-label="À propos de la ferraille récupérée"><span aria-hidden="true">i</span></summary><p class="info-panel">Valeur comptée dans les gains, au prorata de l’usure. Quantités à la casse : 2 / 6 / 18 / 54 / 162 / 486 ferrailles (gris à rouge). Seul le jaune (162) est confirmé ; les autres sont estimés à un tiers du démantèlement à neuf.</p></details></span><strong id="scrapRecovery">—</strong></div>
   <div class="result"><span>Total des gains</span><strong id="totalGain">—</strong></div>
 </div>
 
@@ -228,7 +229,6 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
   <div class="result"><span>Coût des munitions</span><strong id="ammoCost">—</strong></div>
   <div class="result"><span>Usure de l’arme</span><strong id="pistolWear">—</strong></div>
   <div class="result"><span>Usure des autres équipements</span><strong id="otherWear">—</strong></div>
-  <div class="result"><span>Ferraille récupérée (est.) <details class="info-bubble"><summary class="info-icon" aria-label="À propos de la ferraille récupérée"><span aria-hidden="true">i</span></summary><p class="info-panel">Valeur déduite des dépenses, au prorata de l’usure. Quantités à la casse : 2 / 6 / 18 / 54 / 162 / 486 ferrailles (gris à rouge). Seul le jaune (162) est confirmé ; les autres sont estimés à un tiers du démantèlement à neuf.</p></details></span><strong id="scrapRecovery">—</strong></div>
   <div class="result"><span>Total des dépenses</span><strong id="totalCost">—</strong></div>
 </div>
 
@@ -327,16 +327,16 @@ function calculate(){
  const scrapQuantity=slot=>brokenScrapQuantities[equipmentRarities.get(slot)]??0;
  const scrapRecovery=attacks*.01*get("scrapsPrice")*(scrapQuantity("weapon")+(1-dodge/100)*armorSlots.reduce((sum,slot)=>sum+scrapQuantity(slot),0));
 
- const totalGain=greenGain+redGain+bountyGain;
- const totalCost=foodCost+ammoCost+pistolWear+otherWear-scrapRecovery;
+ const totalGain=greenGain+redGain+bountyGain+scrapRecovery;
+ const totalCost=foodCost+ammoCost+pistolWear+otherWear;
  const net=totalGain-totalCost;
  const profitability=totalCost?net/totalCost*100:0;
  const foodMissing=staleMarketInputs.has(foodType+"Price");
  const ammoMissing=staleMarketInputs.has("ammo");
  const greenMissing=staleMarketInputs.has("greenValue");
  const redMissing=staleMarketInputs.has("redValue");
- const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing||scrapMissing;
- const gainMissing=greenMissing||redMissing;
+ const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing;
+ const gainMissing=greenMissing||redMissing||scrapMissing;
  const primeMissing=get("bounty")!==0&&!offenseReady;
  const resultMissing=costMissing||gainMissing||primeMissing;
 
@@ -350,13 +350,13 @@ function calculate(){
  put("greenGain",greenMissing?"—":money(greenGain));
  put("redGain",redMissing?"—":money(redGain));
  put("bountyGain",primeMissing?"—":money(bountyGain));
+ put("scrapRecovery",scrapMissing?"—":money(scrapRecovery));
  put("totalGain",gainMissing||primeMissing?"—":money(totalGain));
 
  put("foodCost",foodMissing?"—":money(foodCost));
  put("ammoCost",ammoMissing?"—":money(ammoCost));
  put("pistolWear",weaponMissing?"—":money(pistolWear));
  put("otherWear",otherMissing?"—":money(otherWear));
- put("scrapRecovery",scrapMissing?"—":money(-scrapRecovery));
  put("totalCost",costMissing?"—":money(totalCost));
 
  put("net",resultMissing?"—":money(net));
