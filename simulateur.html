@@ -163,6 +163,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 
 <div class="field"><label for="greenValue" class="case-green" title="Valeur caisse verte" aria-label="Valeur caisse verte"><span class="case-icon" aria-hidden="true"></span></label><input id="greenValue" type="number" step="0.001" value="3.799"></div>
 <div class="field"><label for="redValue" class="case-red" title="Valeur caisse rouge" aria-label="Valeur caisse rouge"><span class="case-icon" aria-hidden="true"></span></label><input id="redValue" type="number" step="0.001" value="24.698"></div>
+<div class="field"><label for="scrapsPrice" title="Prix de la ferraille" aria-label="Prix de la ferraille"><svg width="24" height="24" viewBox="0 0 40 36" style="display:block" aria-hidden="true"><path d="m3 25 12-10 15 7-11 11Z" fill="#aeb6bf"/><path d="m6 11 8-7 12 15-7-11Z" fill="#d0d5da"/><path d="m12 13 7 11 7-5-7-3Z" fill="#727d88"/><path d="m24 7 11 5-6 13-11-5Z" fill="#939da7"/><ellipse cx="34" cy="14" rx="5" ry="7" transform="rotate(25 34 14)" fill="#c0c8ce"/><ellipse cx="34" cy="14" rx="3" ry="5" transform="rotate(25 34 14)" fill="#414b55"/></svg></label><input id="scrapsPrice" type="number" min="0" step="0.001" value="" placeholder="—"></div>
 </div>
 </section>
 
@@ -225,8 +226,9 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 <div class="results">
   <div class="result"><span>Prix du pain</span><strong id="foodCost">—</strong></div>
   <div class="result"><span>Coût des munitions</span><strong id="ammoCost">—</strong></div>
-  <div class="result"><span>Usure du pistolet</span><strong id="pistolWear">—</strong></div>
+  <div class="result"><span>Usure de l’arme</span><strong id="pistolWear">—</strong></div>
   <div class="result"><span>Usure des autres équipements</span><strong id="otherWear">—</strong></div>
+  <div class="result"><span>Ferraille récupérée (est.) <details class="info-bubble"><summary class="info-icon" aria-label="À propos de la ferraille récupérée"><span aria-hidden="true">i</span></summary><p class="info-panel">Valeur déduite des dépenses, au prorata de l’usure. Quantités à la casse : 2 / 6 / 18 / 54 / 162 / 486 ferrailles (gris à rouge). Seul le jaune (162) est confirmé ; les autres sont estimés à un tiers du démantèlement à neuf.</p></details></span><strong id="scrapRecovery">—</strong></div>
   <div class="result"><span>Total des dépenses</span><strong id="totalCost">—</strong></div>
 </div>
 
@@ -243,7 +245,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 </main>
 <script>
 
-const ids=["hp","armor","dodge","greenChance","greenValue","redValue","foodType","breadPrice","steakPrice","fishPrice","ammo","attack","battle","precision","critChance","critDamage","bounty"];
+const ids=["hp","armor","dodge","greenChance","greenValue","redValue","foodType","breadPrice","steakPrice","fishPrice","ammo","scrapsPrice","attack","battle","precision","critChance","critDamage","bounty"];
 
 const defaults={
  hp:160,
@@ -284,9 +286,14 @@ const marketPriceFields={
  fishPrice:["cookedFish","Poisson cuit"],
  ammo:["lightAmmo","Munitions légères"],
  greenValue:["case1","Caisse verte"],
- redValue:["case2","Caisse rouge"]
+ redValue:["case2","Caisse rouge"],
+ scrapsPrice:["scraps","Ferraille"]
 };
 const equipmentWearPrices=new Map();
+const equipmentRarities=new Map();
+// Yellow (162) observed at breakage; the remaining tiers are estimates (one-third of new-item salvage).
+const brokenScrapQuantities=[2,6,18,54,162,486];
+const armorSlots=["helmet","chest","pants","gloves","boots"];
 const automaticPrices=new Set();
 const staleMarketInputs=new Set();
 
@@ -312,19 +319,23 @@ function calculate(){
 
  const ammoCost=attacks*get("ammo");
  const weaponMissing=!equipmentWearPrices.has("weapon");
- const otherMissing=["helmet","chest","pants","gloves","boots"].some(s=>!equipmentWearPrices.has(s));
+ const otherMissing=armorSlots.some(s=>!equipmentWearPrices.has(s));
  const pistolWear=attacks*(equipmentWearPrices.get("weapon")??0)*.01;
- const otherWear=attacks*.01*(1-dodge/100)*["helmet","chest","pants","gloves","boots"].reduce((sum,s)=>sum+(equipmentWearPrices.get(s)??0),0);
+ const otherWear=attacks*.01*(1-dodge/100)*armorSlots.reduce((sum,s)=>sum+(equipmentWearPrices.get(s)??0),0);
+ const salvagePriceInput=document.getElementById("scrapsPrice");
+ const scrapMissing=staleMarketInputs.has("scrapsPrice")||salvagePriceInput.value.trim()===""||!salvagePriceInput.validity.valid||["weapon",...armorSlots].some(slot=>!Number.isInteger(equipmentRarities.get(slot))||brokenScrapQuantities[equipmentRarities.get(slot)]===undefined);
+ const scrapQuantity=slot=>brokenScrapQuantities[equipmentRarities.get(slot)]??0;
+ const scrapRecovery=attacks*.01*get("scrapsPrice")*(scrapQuantity("weapon")+(1-dodge/100)*armorSlots.reduce((sum,slot)=>sum+scrapQuantity(slot),0));
 
  const totalGain=greenGain+redGain+bountyGain;
- const totalCost=foodCost+ammoCost+pistolWear+otherWear;
+ const totalCost=foodCost+ammoCost+pistolWear+otherWear-scrapRecovery;
  const net=totalGain-totalCost;
  const profitability=totalCost?net/totalCost*100:0;
  const foodMissing=staleMarketInputs.has(foodType+"Price");
  const ammoMissing=staleMarketInputs.has("ammo");
  const greenMissing=staleMarketInputs.has("greenValue");
  const redMissing=staleMarketInputs.has("redValue");
- const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing;
+ const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing||scrapMissing;
  const gainMissing=greenMissing||redMissing;
  const primeMissing=get("bounty")!==0&&!offenseReady;
  const resultMissing=costMissing||gainMissing||primeMissing;
@@ -345,6 +356,7 @@ function calculate(){
  put("ammoCost",ammoMissing?"—":money(ammoCost));
  put("pistolWear",weaponMissing?"—":money(pistolWear));
  put("otherWear",otherMissing?"—":money(otherWear));
+ put("scrapRecovery",scrapMissing?"—":money(-scrapRecovery));
  put("totalCost",costMissing?"—":money(totalCost));
 
  put("net",resultMissing?"—":money(net));
@@ -385,7 +397,7 @@ async function updateMarketPrices(){
  bar.hidden=false;bar.style.display="flex";
  status.textContent="Récupération des prix…";
  try {
-  const results=await Promise.allSettled(["food","ammo","cases"].map(async block=>{
+  const results=await Promise.allSettled(["food","ammo","cases","materials"].map(async block=>{
    const res=await fetch("https://painsimulator-market.deathtroy.workers.dev/prices?block="+block,{cache:"no-store"});
    if(!res.ok)throw Error("HTTP "+res.status);
    return res.json();
@@ -406,6 +418,7 @@ async function updateMarketPrices(){
    }
    const price=Number(row?.averagePrice);
    if(!Number.isFinite(price)||price<=0){
+    if(field==="scrapsPrice"&&(automaticPrices.delete(field)||!input.value)){input.value="";staleMarketInputs.add(field);}
     missing.push(label);
     continue;
    }
@@ -499,7 +512,7 @@ async function loadPlayer(userId,profile){
  return d?.rows?.find(r=>r.code===item.code&&Number(r.stats?.[key]??r[key])===Number(value)&&(slot!=="weapon"||Number(r.stats?.criticalChance??r.criticalChance)===Number(item.skills?.criticalChance)))??null;
  }
  function renderEquipment(){
- equipmentWearPrices.clear();
+ equipmentWearPrices.clear();equipmentRarities.clear();
  playerDetails.replaceChildren();
  calculate();
  const bulk=document.createElement("div");bulk.className="bulkEquip";
@@ -518,6 +531,7 @@ async function loadPlayer(userId,profile){
  for(const [slot,name] of Object.entries(names)){
  const item=selected[slot];if(!item)continue;
  const rarity=slot==="weapon"?weapons[item.code]:Number(item.code?.slice(-1))-1;
+ equipmentRarities.set(slot,rarity);
  const color=colors[rarity]||colors[0], max=maxima[slot]?.[rarity];
  const tile=document.createElement("div");tile.className="playerEquip";tile.style.setProperty("--rarity",color);tile.title=name;
  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-label",name);
@@ -547,7 +561,7 @@ async function loadPlayer(userId,profile){
 }
 async function runPlayerImport(){
  try{
- importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;setBountyDisabled(true);document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
+ importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;setBountyDisabled(true);document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();equipmentRarities.clear();calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
  const q=playerQuery.value.trim();if(!q)throw Error("Saisir un pseudo ou un identifiant");
  const selectedId=window.painSelectedPlayerId?.(playerQuery);if(selectedId){await loadPlayer(selectedId);return;}
  if(/^[a-f0-9]{24}$/i.test(q)){await loadPlayer(q);return;}
