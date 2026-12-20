@@ -292,6 +292,7 @@ const marketPriceFields={
 };
 const equipmentWearPrices=new Map();
 const equipmentRarities=new Map();
+let selectedWeaponCode=null;
 // Yellow (162) observed at breakage; the remaining tiers are estimates (one-third of new-item salvage).
 const brokenScrapQuantities=[2,6,18,54,162,486];
 const armorSlots=["helmet","chest","pants","gloves","boots"];
@@ -318,7 +319,8 @@ function calculate(){
  const greenGain=attacks*get("greenChance")/100*get("greenValue");
  const redGain=attacks*get("greenChance")/10000*get("redValue");
 
- const ammoCost=attacks*get("ammo");
+ const usesAmmo=selectedWeaponCode!=="knife";
+ const ammoCost=usesAmmo?attacks*get("ammo"):0;
  const weaponMissing=!equipmentWearPrices.has("weapon");
  const otherMissing=armorSlots.some(s=>!equipmentWearPrices.has(s));
  const pistolWear=attacks*(equipmentWearPrices.get("weapon")??0)*.01;
@@ -333,7 +335,7 @@ function calculate(){
  const net=totalGain-totalCost;
  const profitability=totalCost?net/totalCost*100:0;
  const foodMissing=staleMarketInputs.has(foodType+"Price");
- const ammoMissing=staleMarketInputs.has("ammo");
+ const ammoMissing=usesAmmo&&staleMarketInputs.has("ammo");
  const greenMissing=staleMarketInputs.has("greenValue");
  const redMissing=staleMarketInputs.has("redValue");
  const costMissing=foodMissing||ammoMissing||weaponMissing||otherMissing;
@@ -513,6 +515,7 @@ async function loadPlayer(userId,profile){
  return d?.rows?.find(r=>r.code===item.code&&Number(r.stats?.[key]??r[key])===Number(value)&&(slot!=="weapon"||Number(r.stats?.criticalChance??r.criticalChance)===Number(item.skills?.criticalChance)))??null;
  }
  function renderEquipment(){
+ selectedWeaponCode=selected.weapon?.code??null;
  equipmentWearPrices.clear();equipmentRarities.clear();
  playerDetails.replaceChildren();
  calculate();
@@ -562,7 +565,7 @@ async function loadPlayer(userId,profile){
 }
 async function runPlayerImport(){
  try{
- importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;setBountyDisabled(true);document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();equipmentRarities.clear();calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
+ importButton.disabled=true;playerChoice.hidden=true;playerDetails.hidden=true;setBountyDisabled(true);document.getElementById("bounty").value=0;for(const id of ["attack","battle","precision","critChance","critDamage"])document.getElementById(id).value="";equipmentWearPrices.clear();equipmentRarities.clear();selectedWeaponCode=null;calculate();setInfoBubble(document.getElementById("playerProfileInfo"),"","Détails du profil importé",true);playerStatus.textContent="Recherche...";
  const q=playerQuery.value.trim();if(!q)throw Error("Saisir un pseudo ou un identifiant");
  const selectedId=window.painSelectedPlayerId?.(playerQuery);if(selectedId){await loadPlayer(selectedId);return;}
  if(/^[a-f0-9]{24}$/i.test(q)){await loadPlayer(q);return;}
