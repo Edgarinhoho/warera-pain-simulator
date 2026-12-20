@@ -176,6 +176,11 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
 <h2>Caractéristiques de combat</h2>
 <div class="twocol">
   <div class="field">
+    <label for="battle">Bonus d'attaque bataille (%)</label>
+    <input id="battle" type="number" step="any" value="" required>
+  </div>
+
+  <div class="field">
     <label for="attack">Attaque (débuff appliqué)</label>
     <input id="attack" type="number" step="1" value="">
   </div>
@@ -193,11 +198,6 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
   <div class="field">
     <label for="critDamage">Dégâts critiques supplémentaires (%)</label>
     <input id="critDamage" type="number" step="any" value="">
-  </div>
-
-  <div class="field">
-    <label for="battle">Bonus d'attaque bataille (%)</label>
-    <input id="battle" type="number" step="any" value="" required>
   </div>
 </div>
 </section>
