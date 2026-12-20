@@ -318,6 +318,7 @@ const automaticPrices=new Set();
 const staleMarketInputs=new Set();
 
 function calculate(){
+ syncBountyAvailability();
  document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.food===document.getElementById('foodType').value)));
  const hp=get("hp"),armor=get("armor"),dodge=get("dodge");
  const foodType=document.getElementById("foodType").value; put("topNetLabel","Bilan net d’un "+({bread:"pain",steak:"steak",fish:"poisson cuit"}[foodType]||"aliment"));  const foodRates={  bread:0.10,  steak:0.15,  fish:0.20 };  const foodPrices={  bread:get("breadPrice"),  steak:get("steakPrice"),  fish:get("fishPrice") };  const recovered=hp*(foodRates[foodType]||0.10); const foodCost=foodPrices[foodType];
@@ -394,9 +395,18 @@ function calculate(){
 
 const bountyInput=document.getElementById("bounty");
 const bountyStepButtons=document.querySelectorAll("[data-bounty-step]");
-function setBountyDisabled(disabled){
+let bountyProfileReady=false;
+function syncBountyAvailability(){
+ const battleInput=document.getElementById("battle");
+ const battleReady=battleInput.value.trim()!==""&&battleInput.validity.valid&&Number.isFinite(Number(battleInput.value));
+ const disabled=!bountyProfileReady||!battleReady;
  bountyInput.disabled=disabled;
  bountyStepButtons.forEach(button=>button.disabled=disabled);
+ if(disabled)bountyInput.value="0";
+}
+function setBountyDisabled(disabled){
+ bountyProfileReady=!disabled;
+ syncBountyAvailability();
 }
 bountyStepButtons.forEach(button=>button.addEventListener("click",()=>{
  if(bountyInput.disabled)return;
