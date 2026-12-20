@@ -354,7 +354,7 @@ function calculate(){
  put("attacks",number(attacks,3));
  put("effectiveAttack",offenseReady?number(effectiveAttack):"—");
  put("avgDamage",offenseReady?number(avgDamage):"—");
- put("topAvgDamage",offenseReady?number(totalDamage):"—");
+ put("topAvgDamage",offenseReady?number(totalDamage,0):"—");
  put("totalDamage",offenseReady?number(totalDamage):"—");
 
  put("greenGain",greenMissing?"—":money(greenGain));
