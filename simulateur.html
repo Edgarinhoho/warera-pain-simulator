@@ -9,7 +9,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:850px;margin:0 auto;padding:20px 14px 8px}
 .simulator-summary{padding-inline:17px;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:12px 18px;margin:12px 0}.simulator-summary .field:has(#bounty){margin-left:auto!important}.simulator-summary .netbox{margin-left:0;justify-content:flex-end}.simulator-summary #bounty{max-width:89px;height:34px;padding:0 10px;box-sizing:border-box}
-.netbox{text-align:right;display:flex;align-items:center;gap:8px}.netbox small{text-align:left;max-width:180px}.netbox small,.muted{color:var(--muted)}.net{font-size:25px;font-weight:800;color:var(--accent)}
+.netbox{text-align:right;display:flex;flex-direction:column;align-items:center;gap:1px}.netbox .net-caption{font-size:12px;line-height:1.2;text-align:center;white-space:nowrap}.netbox small{text-align:left;max-width:180px}.netbox small,.muted{color:var(--muted)}.net{font-size:25px;font-weight:800;color:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:13px 0}
 h2{font-size:17px;margin:0 0 12px}
 .field{display:grid;grid-template-columns:minmax(0,1fr) 125px;align-items:center;gap:12px;margin:9px 0}
@@ -115,7 +115,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
       </div>
     </div>
   </div>
-  <div class="netbox"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><details class="info-bubble"><summary class="info-icon" aria-label="À propos du bénéfice calculé"><span aria-hidden="true">i</span></summary><p class="info-panel">Le bénéfice calculé ne prend pas compte les éventuels butins de bataille</p></details><div class="net" id="topNet">—</div></div></div>
+  <div class="netbox"><small class="net-caption" id="topNetLabel">Bilan net d’un pain</small><div style="display:flex;align-items:center;justify-content:center;gap:8px"><details class="info-bubble"><summary class="info-icon" aria-label="À propos du bénéfice calculé"><span aria-hidden="true">i</span></summary><p class="info-panel">Le bénéfice calculé ne prend pas compte les éventuels butins de bataille</p></details><div class="net" id="topNet">—</div></div></div>
 </div>
 <section class="card">
 <div class="field" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0">
@@ -301,7 +301,7 @@ const staleMarketInputs=new Set();
 function calculate(){
  document.querySelectorAll('[data-food]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.food===document.getElementById('foodType').value)));
  const hp=get("hp"),armor=get("armor"),dodge=get("dodge");
- const foodType=document.getElementById("foodType").value;  const foodRates={  bread:0.10,  steak:0.15,  fish:0.20 };  const foodPrices={  bread:get("breadPrice"),  steak:get("steakPrice"),  fish:get("fishPrice") };  const recovered=hp*(foodRates[foodType]||0.10); const foodCost=foodPrices[foodType];
+ const foodType=document.getElementById("foodType").value; put("topNetLabel","Bilan net d’un "+({bread:"pain",steak:"steak",fish:"poisson cuit"}[foodType]||"aliment"));  const foodRates={  bread:0.10,  steak:0.15,  fish:0.20 };  const foodPrices={  bread:get("breadPrice"),  steak:get("steakPrice"),  fish:get("fishPrice") };  const recovered=hp*(foodRates[foodType]||0.10); const foodCost=foodPrices[foodType];
  const incoming=10*(1-armor/100)*(1-dodge/100);
  const attacks=incoming>0?recovered/incoming:0;
 
