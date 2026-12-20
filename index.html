@@ -373,7 +373,6 @@ function renderMaterialStatus(){
  const messages=[];
  if(data?.updatedAt)messages.push(new Date(data.updatedAt).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}));
  if(data?.errors?.length)messages.push("Prix non actualisés : "+data.errors.map(error=>priceLabel(error.code)).join(", "));
- if(manualMaterialPrices.size)messages.push("Prix manuels : "+Array.from(manualMaterialPrices,priceLabel).join(", "));
  if(!messages.length)messages.push(craftMaterialPrices?"Prix lus dans la base commune":"Prix en attente de relevé");
  floorStatus.textContent=messages.join(" · ");
 }
