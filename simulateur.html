@@ -119,7 +119,7 @@ label:is([for="greenValue"],[for="redValue"]){display:flex;align-items:center;ju
     </div>
   </div>
   <div class="netbox"><small class="net-caption" id="topNetLabel">Bilan net d’un pain</small><div style="display:flex;align-items:center;justify-content:center;gap:8px"><details class="info-bubble"><summary class="info-icon" aria-label="À propos du bénéfice calculé"><span aria-hidden="true">i</span></summary><p class="info-panel">Le bénéfice calculé ne prend pas compte les éventuels butins de bataille</p></details><div class="net" id="topNet">—</div></div></div>
-<div class="summary-average">Dégâts moyens : <strong id="topAvgDamage">—</strong></div>
+<div class="summary-average">Dégâts totaux estimés : <strong id="topAvgDamage">—</strong></div>
 </div>
 <section class="card">
 <div class="field" style="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0">
@@ -354,7 +354,7 @@ function calculate(){
  put("attacks",number(attacks,3));
  put("effectiveAttack",offenseReady?number(effectiveAttack):"—");
  put("avgDamage",offenseReady?number(avgDamage):"—");
- put("topAvgDamage",offenseReady?number(avgDamage):"—");
+ put("topAvgDamage",offenseReady?number(totalDamage):"—");
  put("totalDamage",offenseReady?number(totalDamage):"—");
 
  put("greenGain",greenMissing?"—":money(greenGain));
