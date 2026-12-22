@@ -64,7 +64,7 @@
         if (input.id === 'cpDamage') {
           // Damage is expressed in millions, with a French decimal separator.
           const value = Number(input.value.replace(',', '.'));
-          const next = Math.max(0, (Number.isFinite(value) ? value : 0) + direction * .1);
+          const next = Math.max(0, (Number.isFinite(value) ? value : 0) + direction);
           input.value = String(Number(next.toFixed(10))).replace('.', ',');
         } else if (input.step === 'any') {
           // Keep manual decimal entry unrestricted; arrows change one percentage point.
