@@ -22,6 +22,8 @@ h2{font-size:19px;margin:0;color:var(--accent)}.crit-control{display:flex;align-
 .status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:12px}.status button{padding:6px 10px;font-size:12px}.notice{font-size:12px;color:var(--muted);margin:9px 14px;line-height:1.55}.empty{padding:22px;text-align:center;color:var(--muted);margin:0}.error{color:#ffb3b3}details{border:1px solid var(--line);border-radius:8px;margin-top:12px;background:#151e29;color:var(--muted);font-size:13px}summary{cursor:pointer;padding:10px 13px;font-weight:600}details p{margin:0 13px 10px;line-height:1.55} [hidden]{display:none!important}
 @media(max-width:600px){main{width:100%;max-width:550px;padding:12px 10px 8px}.equipment{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin-bottom:6px}.equipment button{flex-direction:column;min-height:42px;padding:3px 1px;font-size:10px;gap:2px}.equipment svg{width:16px;height:16px}.rarities{gap:5px}.rarities button{font-size:12px}.result-head{padding:10px}h2{font-size:16px}th,td{padding:9px 6px;font-size:12px}th button{font-size:11px}.notice{margin:8px 10px}}
 @media(max-width:360px){.equipment button{font-size:9px;min-height:40px}}
+th,td{padding:9px 5px;font-size:12px}th button{font-size:12px}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){width:auto}.date-cell{font-size:10px;line-height:1.35;color:var(--muted);white-space:nowrap}.date-cell span{display:block}.price-link{background:none;border:0;border-radius:3px;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;white-space:nowrap}.price-link:hover{color:#79b8ff}#saleDialog{width:min(500px,calc(100% - 24px));max-height:85vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:14px}#saleDialog::backdrop{background:#0009}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.dialog-head h2{color:var(--text);font-size:16px}.dialog-head button{padding:5px 10px}.sample-info{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.sample-info p{margin:4px 0}.excluded-sale{color:#e8c477}.retained-sale{color:var(--green)}#saleDialog table th,#saleDialog table td{text-align:left}#saleDialog table td:nth-child(2),#saleDialog table th:nth-child(2){text-align:right}
+@media(max-width:600px){th,td{padding:8px 3px;font-size:11px}th button{font-size:10px}.date-cell{font-size:9px}}
 </style>
 <link rel="stylesheet" href="./site-header.css"><link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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"></head>
 <body>
@@ -42,15 +44,17 @@ h2{font-size:19px;margin:0;color:var(--accent)}.crit-control{display:flex;align-
     <label class="crit-control" id="critControl" hidden>Chance de critique <select id="criticalChance"></select></label>
   </div>
   <div id="results" aria-live="polite"></div>
-  <p class="notice">Vert : meilleur rapport parmi les prix complets. * Prix provisoire. — Prix indisponible. Écart calculé par rapport au meilleur prix/point complet.</p>
+  <p class="notice">Vert : meilleur rapport parmi les prix complets. * Prix provisoire. — Prix indisponible. Écart calculé par rapport au meilleur prix/point complet. Clique sur un prix souligné pour voir les ventes.</p>
 </section>
 <div class="status"><span id="last" aria-live="polite"></span><button type="button" id="refresh">Relire les prix</button></div>
 <details><summary>Données et méthode de calcul</summary>
 <p id="coverage"></p>
 <p>Pour chaque équipement à état maximal et statistiques identiques, le prix moyen repose sur les dix dernières ventes. Les trois moins chères sont retirées, puis la moyenne des sept autres est calculée. Si moins de dix ventes sont disponibles, le retrait est proportionnel et le prix provisoire. Plus le prix par point est bas, meilleur est le rapport qualité/prix.</p>
 <p>Les armes sont comparées à chance de critique identique. Les prix non à jour sont exclus du classement. Par défaut, les lignes sont triées par statistique croissante. Les prix provisoires ne reçoivent pas de rang.</p>
+<p>La date de l’échantillon indique sa dernière modification enregistrée. Si cette date n’est pas encore connue, la dernière vérification de la référence est affichée avec la mention « Vérif. ». Les dates sont en heure française.</p>
 </details>
 </main>
+<dialog id="saleDialog" aria-labelledby="sampleTitle"><div class="dialog-head"><h2 id="sampleTitle">Détail du prix</h2><button type="button" id="closeSample">Fermer</button></div><div class="sample-info" id="sampleInfo"></div><div class="tablewrap"><table><thead><tr><th>Date et heure (France)</th><th>Prix unitaire</th><th>Calcul</th></tr></thead><tbody id="sampleRows"></tbody></table></div></dialog>
 <script>
 'use strict';
 const API='https://painsimulator-market.deathtroy.workers.dev';
@@ -66,7 +70,7 @@ const items=[
 const rarities=[['epic','Épique','#a855f7'],['legendary','Légendaire','#eab308'],['mythic','Mythique','#ef4444']];
 const weapons={epic:['sniper','Sniper'],legendary:['tank','Tank'],mythic:['jet','Jet']};
 const names={armor:'Armure',precision:'Précision',dodge:'Esquive',criticalDamages:'Dégâts critiques',attack:'Attaque'};
-const keys=['rank','stat','averagePrice','ratio','gap'];
+const keys=['rank','stat','averagePrice','ratio','gap','sampleDate'];
 const $=id=>document.getElementById(id);
 const fmt=(n,d=3)=>n==null?'—':Number(n).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!==undefined)x.textContent=txt;return x};
@@ -97,12 +101,16 @@ function selectRows(block){
  const base=prefs.item==='weapons'?weapons[prefs.rarity][0]:prefs.item;
  return block.rows.filter(r=>r.rarity===prefs.rarity&&String(r.code).replace(/\d+$/,'')===base&&r.stats&&typeof r.stats==='object');
 }
+const dateFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric'});
+const timeFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function dateValue(v){if(v===null||v===undefined||v==='')return null;const t=new Date(v).getTime();return Number.isFinite(t)&&t>0?t:null}
+function fullDate(v){const t=dateValue(v);return t===null?'—':dateFormat.format(t)+' '+timeFormat.format(t)}
 function prepare(rows,stat){
  const result=rows.map(r=>{
   const value=finite(r.stats[stat])?Number(r.stats[stat]):null;
   const price=currentPrice(r)?Number(r.averagePrice):null;
   const ratio=price!==null&&value!==null&&value>0?price/value:null;
-  return {...r,value,price,ratio,rank:null,gap:null,best:false};
+  return {...r,value,price,ratio,rank:null,gap:null,best:false,sampleDate:dateValue(r.sampleUpdatedAt)??dateValue(r.priceUpdatedAt)};
  });
  const complete=result.filter(r=>r.ratio!==null&&!r.provisional).sort((a,b)=>a.ratio-b.ratio||a.value-b.value);
  const best=complete[0]?.ratio;
@@ -121,9 +129,39 @@ function sortedRows(rows){
   return (x-y)*d||(a.value??0)-(b.value??0);
  });
 }
-function renderTable(rows,stat){
+function sampleDateCell(r){
+ const td=el('td','date-cell');const t=r.sampleDate;
+ if(t==null){td.textContent='—';td.title='Date inconnue';return td}
+ const isSample=dateValue(r.sampleUpdatedAt)!==null;
+ td.title=(isSample?'Dernière modification de l’échantillon : ':'Dernière vérification de la référence (date de modification inconnue) : ')+fullDate(t);
+ td.append(el('span','',dateFormat.format(t)),el('span','',(isSample?'':'Vérif. ')+timeFormat.format(t)));
+ return td;
+}
+function showSample(r,stat,calculatedAt){
+ const list=Array.isArray(r.salesSample)?r.salesSample:[];
+ if(!list.length)return;
+ $('sampleTitle').textContent=$('resultTitle').textContent+' · '+(names[stat]||stat)+' '+r.value;
+ const info=$('sampleInfo');info.replaceChildren();
+ const kept=list.filter(s=>s.retained).length;
+ info.append(el('p','',list.length+' ventes sélectionnées · '+kept+' retenues · '+(list.length-kept)+' exclues'));
+ info.append(el('p','',(r.priceStale?'Ancien prix (non à jour) : ':'Prix moyen : ')+fmt(r.sampleAveragePrice)));
+ info.append(el('p','',dateValue(r.sampleUpdatedAt)!==null?'Échantillon modifié : '+fullDate(r.sampleUpdatedAt):'Date de modification de l’échantillon inconnue.'));
+ info.append(el('p','','Dernière vérification de la référence : '+fullDate(r.priceUpdatedAt)));
+ if(dateValue(calculatedAt)!==null)info.append(el('p','','Calcul à la lecture : '+fullDate(calculatedAt)));
+ info.append(el('p','','Les ventes exclues sont les moins chères de l’échantillon, conformément à la méthode de calcul.'));
+ const body=$('sampleRows');body.replaceChildren();
+ for(const sale of list){
+  const tr=el('tr',sale.retained?'retained-sale':'excluded-sale');
+  const price=el('td','',finite(sale.unitPrice)?Number(sale.unitPrice).toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:12}):'—');
+  if(finite(sale.unitPrice))price.title=String(sale.unitPrice);
+  tr.append(el('td','',fullDate(sale.date)),price,el('td','',sale.retained?'Retenue':'Exclue'));body.append(tr);
+ }
+ const dialog=$('saleDialog');if(!dialog.open)dialog.showModal();
+}
+$('closeSample').onclick=()=>$('saleDialog').close();
+function renderTable(rows,stat,calculatedAt){
  const wrap=el('div','tablewrap'),t=el('table'),head=el('thead'),hr=el('tr'),body=el('tbody');
- const fields=[['stat',names[stat]||stat],['rank','Rang'],['averagePrice','Prix moyen'],['ratio','Prix/pt'],['gap','Écart']];
+ const fields=[['stat',names[stat]||stat],['rank','Rang'],['averagePrice','Prix moyen'],['ratio','Prix/pt'],['gap','Écart'],['sampleDate','Échantillon']];
  for(const [k,label] of fields){
   const th=el('th');th.scope='col';const b=el('button','',label+(prefs.sort===k?(prefs.dir===1?' ↑':' ↓'):''));
   b.type='button';th.setAttribute('aria-sort',prefs.sort===k?(prefs.dir===1?'ascending':'descending'):'none');
@@ -135,7 +173,11 @@ function renderTable(rows,stat){
   const tr=el('tr',r.best?'best':r.price===null?'missing':r.provisional?'provisional':'');
   const gap=r.gap===null?'—':(Math.abs(r.gap)<.05?'0,0%':(r.gap>0?'+':'')+fmt(r.gap,1)+'%');
   const price=r.priceStale?'Non à jour':fmt(r.price)+(r.provisional&&r.price!==null?' *':'');
-  tr.append(el('td','',r.value===null?'—':String(r.value)),el('td','',r.rank===1?'★ 1':r.rank===null?'—':String(r.rank)),el('td','',price),el('td','ratio',fmt(r.ratio)),el('td','',gap));
+  const priceCell=el('td');
+  if(Array.isArray(r.salesSample)&&r.salesSample.length){
+   const b=el('button','price-link',price);b.type='button';b.title='Voir les ventes retenues et exclues';b.setAttribute('aria-label','Détail du prix '+price+' pour '+(names[stat]||stat)+' '+r.value);b.onclick=()=>showSample(r,stat,calculatedAt);priceCell.append(b);
+  }else priceCell.textContent=price;
+  tr.append(el('td','',r.value===null?'—':String(r.value)),el('td','',r.rank===1?'★ 1':r.rank===null?'—':String(r.rank)),priceCell,el('td','ratio',fmt(r.ratio)),el('td','',gap),sampleDateCell(r));
   body.append(tr);
  }
  t.append(head,body);wrap.append(t);return wrap;
@@ -168,14 +210,14 @@ function render(){
  }
  if(!rows.length){$('results').append(el('p','empty','Aucune combinaison disponible pour cette sélection.'));return}
  const stat=weapon?'attack':Object.keys(rows[0].stats).find(k=>k!=='criticalChance');
- $('results').append(renderTable(prepare(rows,stat),stat));
+ $('results').append(renderTable(prepare(rows,stat),stat,block.calculatedAt));
 }
 $('criticalChance').onchange=()=>{prefs.crit[prefs.rarity]=Number($('criticalChance').value);save();render()};
 async function read(id){
  if(pending.has(id))return;
  pending.add(id);delete errors[id];if(id===prefs.item)render();
  try{
-  const response=await fetch(API+'/prices?block='+id,{cache:'no-store'});
+  const response=await fetch(API+'/prices?block='+id+'&includeSales=1',{cache:'no-store'});
   if(!response.ok)throw Error('HTTP '+response.status);
   const data=await response.json();if(!Array.isArray(data.rows))throw Error('Format de prix inattendu');
   blocks[id]=data;
