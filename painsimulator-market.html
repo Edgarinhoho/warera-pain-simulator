@@ -138,7 +138,7 @@ function sampleDateCell(r){
  if(t==null){td.textContent='—';td.title='Date inconnue';return td}
  const isSample=dateValue(r.sampleUpdatedAt)!==null;
  td.title=(isSample?'Dernière modification de l’échantillon : ':'Dernière vérification de la référence (date de modification inconnue) : ')+fullDate(t);
- td.append(el('span','',shortDateFormat.format(t)),el('span','',(isSample?'':'Vérif. ')+shortTimeFormat.format(t)));
+ td.textContent=shortDateFormat.format(t)+' '+(isSample?'':'Vérif. ')+shortTimeFormat.format(t);
  return td;
 }
 function showSample(r,stat,calculatedAt){
