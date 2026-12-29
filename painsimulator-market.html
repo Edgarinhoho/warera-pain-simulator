@@ -16,13 +16,13 @@ button,select{font:inherit;color:var(--text);background:#26374b;border:1px solid
 .equipment svg{width:17px;height:17px;flex:none;fill:currentColor}.equipment button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,#182331)}
 .rarities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:17px}
 .rarities button{padding:10px 5px;background:#182331;color:var(--rar);font-weight:650;font-size:14px}.rarities button[aria-pressed=true]{border-color:var(--rar);background:color-mix(in srgb,var(--rar) 14%,#182331)}
-.result{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}.result-head{padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.result{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}.result-head{padding:5px 8px;display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap}
 h2{font-size:19px;margin:0;color:var(--accent)}.crit-control{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}select{padding:6px 9px}
 .tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 13px;border-top:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:center;width:18%}th:nth-child(2),td:nth-child(2){text-align:center;width:12%}th{background:#151e29}th button{border:0;background:transparent;padding:0;font-size:13px;font-weight:650;color:var(--muted)}th[aria-sort=ascending] button,th[aria-sort=descending] button{color:var(--text)}td.ratio{font-weight:650}tr.best{color:var(--green);background:#173529}tr.provisional{color:#e8c477}tr.missing{color:var(--muted)}tr:hover{background:#26374b}tr.best:hover{background:#214733}
 /* Alternance discrète pour suivre les lignes sans masquer le meilleur ratio. */
 #results tbody tr:nth-child(even):not(.best){background:#2b3441}#results tbody tr:nth-child(even):not(.best):hover{background:#354151}
 .status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:12px}.status button{padding:6px 10px;font-size:12px}.notice{font-size:12px;color:var(--muted);margin:9px 14px;line-height:1.55}.empty{padding:22px;text-align:center;color:var(--muted);margin:0}.error{color:#ffb3b3}details{border:1px solid var(--line);border-radius:8px;margin-top:12px;background:#151e29;color:var(--muted);font-size:13px}summary{cursor:pointer;padding:10px 13px;font-weight:600}details p{margin:0 13px 10px;line-height:1.55} [hidden]{display:none!important}
-@media(max-width:600px){main{width:100%;max-width:550px;padding:12px 10px 8px}.equipment{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin-bottom:6px}.equipment button{flex-direction:column;min-height:42px;padding:3px 1px;font-size:10px;gap:2px}.equipment svg{width:16px;height:16px}.rarities{gap:5px}.rarities button{font-size:12px}.result-head{padding:10px}h2{font-size:16px}th,td{padding:9px 6px;font-size:12px}th button{font-size:11px}.notice{margin:8px 10px}}
+@media(max-width:600px){main{width:100%;max-width:550px;padding:12px 10px 8px}.equipment{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin-bottom:6px}.equipment button{flex-direction:column;min-height:42px;padding:3px 1px;font-size:10px;gap:2px}.equipment svg{width:16px;height:16px}.rarities{gap:5px}.rarities button{font-size:12px}.result-head{padding:5px 8px}h2{font-size:16px}th,td{padding:9px 6px;font-size:12px}th button{font-size:11px}.notice{margin:8px 10px}}
 @media(max-width:360px){.equipment button{font-size:9px;min-height:40px}}
 th,td{padding:3px 4px;font-size:12px;line-height:1.2}th button{font-size:12px;line-height:1.2}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){width:auto}.date-cell{font-size:10px;line-height:1.15;color:var(--muted);white-space:nowrap}.date-cell span{display:block}.price-link{background:none;border:0;border-radius:3px;padding:0;color:inherit;text-decoration:underline;text-underline-offset:3px;font:inherit;white-space:nowrap}.price-link:hover{color:#79b8ff}#saleDialog{width:min(500px,calc(100% - 24px));max-height:85vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;padding:14px}#saleDialog::backdrop{background:#0009}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.dialog-head h2{color:var(--text);font-size:16px}.dialog-head button{padding:5px 10px}.sample-info{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0}.sample-info p{margin:4px 0}.excluded-sale{color:#e8c477}.retained-sale{color:var(--green)}#saleDialog table th,#saleDialog table td{text-align:left}#saleDialog table td:nth-child(2),#saleDialog table th:nth-child(2){text-align:right}
 @media(max-width:600px){th,td{padding:2px 3px;font-size:11px}th button{font-size:10px}.date-cell{font-size:9px}}
@@ -41,8 +41,8 @@ th,td{padding:3px 4px;font-size:12px;line-height:1.2}th button{font-size:12px;li
 <div class="equipment" id="equipment" role="group" aria-label="Équipement"></div>
 <div class="rarities" id="rarities" role="group" aria-label="Rareté"></div>
 <section class="result" aria-labelledby="resultTitle">
-  <div class="result-head">
-    <h2 id="resultTitle"></h2>
+  <div class="result-head" id="resultHead" hidden>
+    <h2 id="resultTitle" hidden></h2>
     <label class="crit-control" id="critControl" hidden>Chance de critique <select id="criticalChance"></select></label>
   </div>
   <div id="results" aria-live="polite"></div>
@@ -197,7 +197,7 @@ function render(){
  $('refresh').disabled=busy;$('refresh').textContent=busy?'Chargement…':error?'Réessayer':'Relire les prix';
  $('last').textContent=(block?.updatedAt?'Prix au '+new Date(block.updatedAt).toLocaleString('fr-FR'):'')+(error?(block?' · ':'')+'Échec de lecture : '+error:'');
  $('last').classList.toggle('error',!!error);
- $('results').replaceChildren();$('critControl').hidden=true;$('coverage').textContent='';
+ $('results').replaceChildren();$('resultHead').hidden=true;$('critControl').hidden=true;$('coverage').textContent='';
  if(!block){$('results').append(el('p','empty',busy?'Chargement des prix…':error?'Données indisponibles. Réessaie la lecture.':'Chargement des prix…'));return}
  let rows=selectRows(block);
  const complete=rows.filter(r=>currentPrice(r)&&!r.provisional).length,priced=rows.filter(currentPrice).length;
@@ -208,7 +208,7 @@ function render(){
    const select=$('criticalChance');select.replaceChildren();
    for(const c of chances){const o=el('option','',c+'%');o.value=String(c);select.append(o)}
    const preferred=prefs.crit[prefs.rarity],chosen=chances.includes(preferred)?preferred:chances[0];
-   select.value=String(chosen);$('critControl').hidden=false;
+   select.value=String(chosen);$('resultHead').hidden=false;$('critControl').hidden=false;
    rows=rows.filter(r=>finite(r.stats.criticalChance)&&Number(r.stats.criticalChance)===chosen);
   }else rows=[];
  }
