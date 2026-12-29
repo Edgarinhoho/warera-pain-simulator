@@ -16,7 +16,7 @@ button,select{font:inherit;color:var(--text);background:#26374b;border:1px solid
 .rarities button{padding:10px 5px;background:#182331;color:var(--rar);font-weight:650;font-size:14px}.rarities button[aria-pressed=true]{border-color:var(--rar);background:color-mix(in srgb,var(--rar) 14%,#182331)}
 .result{border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}.result-head{padding:12px 15px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 h2{font-size:19px;margin:0;color:var(--accent)}.crit-control{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}select{padding:6px 9px}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 13px;border-top:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:center;width:12%}th{background:#151e29}th button{border:0;background:transparent;padding:0;font-size:13px;font-weight:650;color:var(--muted)}th[aria-sort=ascending] button,th[aria-sort=descending] button{color:var(--text)}td.ratio{font-weight:650}tr.best{color:var(--green);background:#173529}tr.provisional{color:#e8c477}tr.missing{color:var(--muted)}tr:hover{background:#26374b}tr.best:hover{background:#214733}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:10px 13px;border-top:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:center;width:18%}th:nth-child(2),td:nth-child(2){text-align:center;width:12%}th{background:#151e29}th button{border:0;background:transparent;padding:0;font-size:13px;font-weight:650;color:var(--muted)}th[aria-sort=ascending] button,th[aria-sort=descending] button{color:var(--text)}td.ratio{font-weight:650}tr.best{color:var(--green);background:#173529}tr.provisional{color:#e8c477}tr.missing{color:var(--muted)}tr:hover{background:#26374b}tr.best:hover{background:#214733}
 .status{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:12px}.status button{padding:6px 10px;font-size:12px}.notice{font-size:12px;color:var(--muted);margin:9px 14px;line-height:1.55}.empty{padding:22px;text-align:center;color:var(--muted);margin:0}.error{color:#ffb3b3}details{border:1px solid var(--line);border-radius:8px;margin-top:12px;background:#151e29;color:var(--muted);font-size:13px}summary{cursor:pointer;padding:10px 13px;font-weight:600}details p{margin:0 13px 10px;line-height:1.55} [hidden]{display:none!important}
 @media(max-width:600px){main{padding:12px 10px 8px}.equipment{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;margin-bottom:6px}.equipment button{flex-direction:column;min-height:42px;padding:3px 1px;font-size:10px;gap:2px}.equipment svg{width:16px;height:16px}.rarities{gap:5px}.rarities button{font-size:12px}.result-head{padding:10px}h2{font-size:16px}th,td{padding:9px 6px;font-size:12px}th button{font-size:11px}.notice{margin:8px 10px}}
 @media(max-width:360px){.equipment button{font-size:9px;min-height:40px}}
@@ -46,7 +46,7 @@ h2{font-size:19px;margin:0;color:var(--accent)}.crit-control{display:flex;align-
 <details><summary>Données et méthode de calcul</summary>
 <p id="coverage"></p>
 <p>Pour chaque équipement à état maximal et statistiques identiques, le prix moyen repose sur les dix dernières ventes. Les trois moins chères sont retirées, puis la moyenne des sept autres est calculée. Si moins de dix ventes sont disponibles, le retrait est proportionnel et le prix provisoire. Plus le prix par point est bas, meilleur est le rapport qualité/prix.</p>
-<p>Les armes sont comparées à chance de critique identique. Les prix non à jour sont exclus du classement. Par défaut, les prix complets précèdent les prix provisoires ; ces derniers ne reçoivent pas de rang.</p>
+<p>Les armes sont comparées à chance de critique identique. Les prix non à jour sont exclus du classement. Par défaut, les lignes sont triées par statistique croissante. Les prix provisoires ne reçoivent pas de rang.</p>
 </details>
 </main>
 <script>
@@ -73,8 +73,9 @@ const prefs={
  item:items.some(i=>i[0]===saved.item)?saved.item:'weapons',
  rarity:rarities.some(r=>r[0]===saved.rarity)?saved.rarity:'epic',
  crit:saved.crit&&typeof saved.crit==='object'?saved.crit:{},
- sort:keys.includes(saved.sort)?saved.sort:'ratio',
- dir:saved.dir===-1?-1:1
+ sortVersion:2,
+ sort:saved.sortVersion===2&&keys.includes(saved.sort)?saved.sort:'stat',
+ dir:saved.sortVersion===2&&saved.dir===-1?-1:1
 };
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify(prefs))}catch{}}
 const blocks={},errors={},pending=new Set(),itemButtons=new Map(),rarityButtons=new Map();
@@ -120,7 +121,7 @@ function sortedRows(rows){
 }
 function renderTable(rows,stat){
  const wrap=el('div','tablewrap'),t=el('table'),head=el('thead'),hr=el('tr'),body=el('tbody');
- const fields=[['rank','Rang'],['stat',names[stat]||stat],['averagePrice','Prix moyen'],['ratio','Prix/pt'],['gap','Écart']];
+ const fields=[['stat',names[stat]||stat],['rank','Rang'],['averagePrice','Prix moyen'],['ratio','Prix/pt'],['gap','Écart']];
  for(const [k,label] of fields){
   const th=el('th');th.scope='col';const b=el('button','',label+(prefs.sort===k?(prefs.dir===1?' ↑':' ↓'):''));
   b.type='button';th.setAttribute('aria-sort',prefs.sort===k?(prefs.dir===1?'ascending':'descending'):'none');
@@ -132,7 +133,7 @@ function renderTable(rows,stat){
   const tr=el('tr',r.best?'best':r.price===null?'missing':r.provisional?'provisional':'');
   const gap=r.gap===null?'—':(Math.abs(r.gap)<.05?'0,0%':(r.gap>0?'+':'')+fmt(r.gap,1)+'%');
   const price=r.priceStale?'Non à jour':fmt(r.price)+(r.provisional&&r.price!==null?' *':'');
-  tr.append(el('td','',r.rank===1?'★ 1':r.rank===null?'—':String(r.rank)),el('td','',r.value===null?'—':String(r.value)),el('td','',price),el('td','ratio',fmt(r.ratio)),el('td','',gap));
+  tr.append(el('td','',r.value===null?'—':String(r.value)),el('td','',r.rank===1?'★ 1':r.rank===null?'—':String(r.rank)),el('td','',price),el('td','ratio',fmt(r.ratio)),el('td','',gap));
   body.append(tr);
  }
  t.append(head,body);wrap.append(t);return wrap;
@@ -179,7 +180,7 @@ async function read(id){
  }catch(e){errors[id]=e.message||'Erreur réseau'}finally{pending.delete(id);if(id===prefs.item)render()}
 }
 $('refresh').onclick=()=>read(prefs.item);
-render();for(const [id] of items)read(id);
+save();render();for(const [id] of items)read(id);
 </script><div id="uniqueVisitors" hidden title="Visiteurs uniques estimés depuis la mise en place du compteur (un identifiant aléatoire par navigateur)" style="text-align:center;font-size:11px;color:#8291a3;padding:2px 12px 12px"></div>
 <script src="./visitor-counter.js"></script>
 </body></html>
