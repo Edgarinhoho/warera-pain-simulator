@@ -106,6 +106,8 @@ function selectRows(block){
 const dateFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',year:'numeric'});
 const timeFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function dateValue(v){if(v===null||v===undefined||v==='')return null;const t=new Date(v).getTime();return Number.isFinite(t)&&t>0?t:null}
+const shortDateFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit'});
+const shortTimeFormat=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function fullDate(v){const t=dateValue(v);return t===null?'—':dateFormat.format(t)+' '+timeFormat.format(t)}
 function prepare(rows,stat){
  const result=rows.map(r=>{
@@ -136,7 +138,7 @@ function sampleDateCell(r){
  if(t==null){td.textContent='—';td.title='Date inconnue';return td}
  const isSample=dateValue(r.sampleUpdatedAt)!==null;
  td.title=(isSample?'Dernière modification de l’échantillon : ':'Dernière vérification de la référence (date de modification inconnue) : ')+fullDate(t);
- td.append(el('span','',dateFormat.format(t)),el('span','',(isSample?'':'Vérif. ')+timeFormat.format(t)));
+ td.append(el('span','',shortDateFormat.format(t)),el('span','',(isSample?'':'Vérif. ')+shortTimeFormat.format(t)));
  return td;
 }
 function showSample(r,stat,calculatedAt){
