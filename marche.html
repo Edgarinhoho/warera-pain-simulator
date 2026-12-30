@@ -173,7 +173,7 @@ function filterOutliers(rows){if(rows.length<4)return rows;const prices=rows.map
 const armorMeasured={4.8:43,4.0:59,3.9:62,3.8:64,3.7:67,3.6:70,3.5:73,3.3:76,3.1:84,3.0:92,2.9:96,2.8:101,2.7:106,2.6:111,2.5:117};
 // Seuils minimum confirmés par essais de part et d'autre du palier,
 // sur la version test de WarEra le 30/12/2026. Adoptés pour Opti Armure.
-const armorTestMeasured={4.8:43,4.6:45,4.5:48,4.3:50,4.2:55,4.1:57,3.3:76,3.1:84};
+const armorTestMeasured={4.9:41,4.8:43,4.6:45,4.5:48,4.3:50,4.2:55,4.1:57,3.3:76,3.1:84};
 const armorMissing=new Set([4.7,4.4,3.4,3.2]);
 const armorLegacyTargets=Array.from({length:32},(_,i)=>Number((4.8-i/10).toFixed(1))).filter(d=>d!==3.4&&d!==3.2);
 const armorTargets=[4.9,...armorLegacyTargets.filter(d=>!armorMissing.has(d))];
