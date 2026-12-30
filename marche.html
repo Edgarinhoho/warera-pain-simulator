@@ -317,7 +317,7 @@ marketUpdate(true);setInterval(marketRefreshTick,1000);
 (()=>{
  const byId=id=>document.getElementById(id);
  const form=byId('optiPlayerBar'),query=byId('optiPlayerQuery'),suggestions=byId('optiPlayerSuggestions'),choice=byId('optiPlayerChoice'),button=byId('optiPlayerImport'),status=byId('optiPlayerStatus');
- const armor=byId('armorLevel'),dodge=byId('dodgeLevel');
+ const armor=byId('armorLevel'),dodge=byId('dodgeLevel'),chest=byId('customChest'),pants=byId('customPants');
  let profiles=new Map(),applying=false,imported=null;
  let selectedSuggestion=null,options=[],activeIndex=-1,searchTimer=null,searchController=null,searchVersion=0;
  const nameCache=new Map(),queryCache=new Map();
@@ -410,40 +410,55 @@ marketUpdate(true);setInterval(marketRefreshTick,1000);
   if(typeof skill?.value==='number'&&Number.isInteger(skill.value/pointsPerLevel)&&skill.value>=0&&skill.value<=10*pointsPerLevel)return skill.value/pointsPerLevel;
   return null;
  }
- function applyPlayer(u){
+ function equipmentArmor(item){
+  const value=item?.skills?.armor;
+  return Number.isInteger(value)&&value>0?String(value):'';
+ }
+ async function applyPlayer(u,userId){
   const a=skillLevel(u?.skills?.armor,6),d=skillLevel(u?.skills?.dodge,4);
   if(a===null)throw Error('Niveau de compétence Armure indisponible');
+  if(typeof userId!=='string'||!userId||(u?._id&&String(u._id).toLowerCase()!==userId.toLowerCase()))throw Error('Identifiant joueur invalide');
+  let equipped=null,warning='';
+  message('Chargement de l’équipement…');
+  try{
+   equipped=await api('inventory.fetchCurrentEquipment',{userId});
+   if(!equipped||typeof equipped!=='object'||Array.isArray(equipped))throw Error('Équipement indisponible');
+  }catch(error){equipped=null;warning=' · Équipement indisponible';}
+  const c=equipmentArmor(equipped?.chest),p=equipmentArmor(equipped?.pants);
+  if(equipped&&(!c||!p))warning=' · '+[!c?'Gilet non équipé ou indisponible':'',!p?'Pantalon non équipé ou indisponible':''].filter(Boolean).join(' · ');
   applying=true;
   try{
+   // Replace both fields, including empty slots, before recalculating the combo.
+   chest.value=c;pants.value=p;
    armor.value=String(a);armor.dispatchEvent(new Event('input',{bubbles:true}));
    if(d!==null){dodge.value=String(d);dodge.dispatchEvent(new Event('input',{bubbles:true}));}
   }finally{applying=false;}
-  imported={name:u.username||u._id,armor:a,dodge:d};
+  imported={name:u.username||userId,armor:a,dodge:d,chest:c,pants:p,warning};
   if(typeof imported.name==='string'){query.value=imported.name;remember(imported.name);}
   choice.hidden=true;
-  message(imported.name+' · Armure Niv. '+a+(d!==null?' · Esquive Niv. '+d:' · Esquive indisponible'));
+  message(imported.name+' · Armure Niv. '+a+(d!==null?' · Esquive Niv. '+d:' · Esquive indisponible')+warning,!!warning);
  }
- for(const input of [armor,dodge])input.addEventListener('input',()=>{
+ for(const input of [armor,dodge,chest,pants])input.addEventListener('input',()=>{
   if(applying||!imported)return;
-  const manual=Number(armor.value)!==imported.armor||(imported.dodge!==null&&Number(dodge.value)!==imported.dodge);
-  message(imported.name+(manual?' · Simulation manuelle':' · Compétences importées'));
+  const manual=Number(armor.value)!==imported.armor||(imported.dodge!==null&&Number(dodge.value)!==imported.dodge)||chest.value!==imported.chest||pants.value!==imported.pants;
+  message(imported.name+(manual?' · Simulation manuelle':' · Compétences importées'+imported.warning),!manual&&!!imported.warning);
  });
  async function runImport(){
   const q=query.value.trim();if(!q){message('Saisir un pseudo ou un identifiant',true);return;}
   cancelSearch();closeSuggestions();profiles=new Map();choice.hidden=true;button.disabled=true;message('Recherche…');
   try{
-   if(selectedSuggestion?.id&&selectedSuggestion.name===q){applyPlayer(await api('user.getUserById',{userId:selectedSuggestion.id}));return;}
-   if(/^[a-f0-9]{24}$/i.test(q)){applyPlayer(await api('user.getUserById',{userId:q}));return;}
+   if(selectedSuggestion?.id&&selectedSuggestion.name===q){const id=selectedSuggestion.id;await applyPlayer(await api('user.getUserById',{userId:id}),id);return;}
+   if(/^[a-f0-9]{24}$/i.test(q)){await applyPlayer(await api('user.getUserById',{userId:q}),q);return;}
    const ids=await api('search.searchUsers',{searchText:q});
    if(!Array.isArray(ids)||!ids.length)throw Error('Aucun joueur trouvé');
    for(const id of ids.slice(0,10)){
     if(typeof id!=='string')continue;
     const u=await api('user.getUserById',{userId:id});
     if(!u||typeof u.username!=='string')continue;
-    if(u.username.toLowerCase()===q.toLowerCase()){applyPlayer(u);return;}
+    if(u.username.toLowerCase()===q.toLowerCase()){await applyPlayer(u,id);return;}
     profiles.set(id,u);
    }
-   if(profiles.size===1&&ids.length===1){applyPlayer(profiles.values().next().value);return;}
+   if(profiles.size===1&&ids.length===1){const [id,u]=profiles.entries().next().value;await applyPlayer(u,id);return;}
    if(!profiles.size)throw Error('Aucun joueur trouvé');
    choice.replaceChildren(new Option('Choisir un joueur',''));
    for(const [id,u] of profiles)choice.add(new Option(u.username,id));
@@ -451,7 +466,7 @@ marketUpdate(true);setInterval(marketRefreshTick,1000);
   }catch(error){message('Import impossible : '+error.message,true);}finally{button.disabled=false;}
  }
  form.addEventListener('submit',event=>{event.preventDefault();if(!button.disabled)runImport();});
- choice.addEventListener('change',()=>{if(!choice.value||!profiles.has(choice.value))return;try{applyPlayer(profiles.get(choice.value));}catch(error){message('Import impossible : '+error.message,true);}});
+ choice.addEventListener('change',async()=>{if(button.disabled||!choice.value||!profiles.has(choice.value))return;const id=choice.value,u=profiles.get(id);button.disabled=true;choice.disabled=true;try{await applyPlayer(u,id);}catch(error){message('Import impossible : '+error.message,true);}finally{choice.disabled=false;button.disabled=false;}});
 })();
 </script>
 <div id="uniqueVisitors" hidden title="Visiteurs uniques estimés depuis la mise en place du compteur (un identifiant aléatoire par navigateur)" style="text-align:center;font-size:11px;color:#8291a3;padding:2px 12px 12px"></div>
