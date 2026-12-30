@@ -171,15 +171,24 @@ function median(a){const s=[...a].sort((x,y)=>x-y),m=Math.floor(s.length/2);retu
 function quantile(a,p){const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)}
 function filterOutliers(rows){if(rows.length<4)return rows;const prices=rows.map(x=>x.price),q1=quantile(prices,.25),q3=quantile(prices,.75),iqr=q3-q1,lo=q1-1.5*iqr,hi=q3+1.5*iqr;return rows.filter(x=>x.price>=lo&&x.price<=hi)}
 const armorMeasured={4.8:43,4.0:59,3.9:62,3.8:64,3.7:67,3.6:70,3.5:73,3.3:76,3.1:84,3.0:92,2.9:96,2.8:101,2.7:106,2.6:111,2.5:117};
-const armorTargets=Array.from({length:32},(_,i)=>Number((4.8-i/10).toFixed(1))).filter(d=>d!==3.4&&d!==3.2);
-function minArmorForDamage(d){return armorMeasured[d]??Math.floor(400/(d+.05)-40)+1}
+// Seuils minimum confirmés par essais de part et d'autre du palier,
+// sur la version test de WarEra le 30/12/2026. Adoptés pour Opti Armure.
+const armorTestMeasured={4.8:43,4.6:45,4.5:48,4.3:50,4.2:55,4.1:57,3.3:76,3.1:84};
+const armorMissing=new Set([4.7,4.4,3.4,3.2]);
+const armorLegacyTargets=Array.from({length:32},(_,i)=>Number((4.8-i/10).toFixed(1))).filter(d=>d!==3.4&&d!==3.2);
+const armorTargets=armorLegacyTargets.filter(d=>!armorMissing.has(d));
+function minArmorForDamage(d){return armorTestMeasured[d]??armorMeasured[d]??Math.floor(400/(d+.05)-40)+1}
+function armorVerification(d){
+ return Object.hasOwn(armorTestMeasured,d)?(Object.hasOwn(armorMeasured,d)?'historical_and_test':'test'):Object.hasOwn(armorMeasured,d)?'historical':'theoretical';
+}
 function armorThresholdInfo(d){
- return 'Armure totale minimale : '+minArmorForDamage(d)+(Object.hasOwn(armorMeasured,d)?' (seuil vérifié en jeu)':' (seuil calculé et non vérifié en jeu)');
+ const description={historical_and_test:'seuil historique reconfirmé sur la version test',test:'seuil vérifié sur la version test le 30/12/2026',historical:'seuil vérifié en jeu',theoretical:'seuil calculé et non vérifié en jeu'};
+ return 'Armure totale minimale : '+minArmorForDamage(d)+' ('+description[armorVerification(d)]+')';
 }
 function damageFromArmor(a){return 400/(a+40)}
 function findBestCombo(needed){const chests=marketGroups.filter(x=>x.code.startsWith('chest')),pants=marketGroups.filter(x=>x.code.startsWith('pants'));let best=null;for(const c of chests)for(const p of pants){if(c.armor+p.armor<needed)continue;const total=c.median+p.median;if(!best||total<best.total)best={c,p,total,armor:c.armor+p.armor}}return best}
 const aShirt='<svg viewBox="0 0 24 24"><path d="M7 3l3 2h4l3-2 6 4-3 6-3-2v11H7V11l-3 2-3-6Z"/></svg>',aPants='<svg viewBox="0 0 24 24"><path d="M5 2h14l2 20h-7l-2-13-2 13H3Z"/><path d="M5 5h14M12 5v4" stroke="#141d29" stroke-width="1.2"/></svg>',aCoin='<svg viewBox="0 0 24 20"><ellipse cx="12" cy="6" rx="11" ry="5"/><path d="M1 9 Q12 18 23 9 L23 13 Q12 22 1 13Z"/><path d="M5 12v4 M10 14v4 M15 14v4 M20 12v4" stroke="#151b20" stroke-width="1.7"/></svg>';
-let selectedArmorTier=17;
+let selectedArmorTier=armorTargets.indexOf(2.9);
 function initThresholds(){const lvl=Number($('armorLevel').value),idx=selectedArmorTier,skill=lvl*6;$('skill').value=skill;$('al').innerHTML='Compétence Niv. '+lvl+' (<svg viewBox="0 0 24 24" style="color:#a9c5cb;width:14px;height:14px;vertical-align:-3px" aria-hidden="true"><path fill="currentColor" d="M12 2 22 6v6c0 5-4 9-10 11C6 21 2 17 2 12V6Z"/></svg> '+skill+')';$('alm').innerHTML=Array.from({length:11},(_,i)=>'<span class="'+(i===lvl?'active':'')+'">'+i+'</span>').join('');const rows=[];for(let i=0;i<armorTargets.length;i++){const d=armorTargets[i],best=findBestCombo(Math.max(0,minArmorForDamage(d)-skill));rows.push('<button type="button" class="ac '+(i===idx?'selected':'')+'" data-index="'+i+'" aria-description="'+armorThresholdInfo(d)+'" title="'+armorThresholdInfo(d)+'">'+'<div class="acTop"><span><span class="damageMinus">−</span>'+d.toFixed(1)+'<span style="font-size:9px;font-weight:400;margin-left:0">PV</span></span><span class="ap">'+(best?aCoin+' '+best.total.toFixed(2):'—')+'</span></div>'+(best?'<div class="ae"><div class="aPiece"><span class="rarity-'+best.c.rarity+'">'+aShirt+best.c.armor+'</span><span class="ap">'+aCoin+' '+best.c.median.toFixed(3)+'</span></div><span class="aSum" role="img" aria-label="Armure des deux équipements : '+best.armor+'"><svg viewBox="0 0 24 24"><path fill="#a9c5cb" d="M12 2 22 6v6c0 5-4 9-10 11C6 21 2 17 2 12V6Z"/><text x="12" y="11.5" text-anchor="middle" dominant-baseline="central" fill="#18232d" font-size="11" font-weight="800" style="font-variant-numeric:tabular-nums">'+best.armor+'</text></svg></span><div class="aPiece"><span class="rarity-'+best.p.rarity+'">'+aPants+best.p.armor+'</span><span class="ap">'+aCoin+' '+best.p.median.toFixed(3)+'</span></div></div>':'<div class="ae muted">—</div>')+'</button>')}$('armorGrid').innerHTML=rows.join('')}
 
 let armorMessage='';
@@ -227,10 +236,24 @@ function customArmor(){
 $('customChest').addEventListener('input',customArmor);$('customPants').addEventListener('input',customArmor);
 
 
-try{const level=localStorage.getItem('pain:armorLevel');if(level!==null&&/^\d+$/.test(level)&&Number(level)<=10)$('armorLevel').value=level;const tier=localStorage.getItem('pain:armorTarget:v4');if(tier!==null&&/^\d+$/.test(tier)&&Number(tier)<armorTargets.length)selectedArmorTier=Number(tier)}catch(e){}
+try{
+ const level=localStorage.getItem('pain:armorLevel');if(level!==null&&/^\d+$/.test(level)&&Number(level)<=10)$('armorLevel').value=level;
+ const target=localStorage.getItem('pain:armorTarget:v5');
+ if(target!==null&&armorTargets.includes(Number(target)))selectedArmorTier=armorTargets.indexOf(Number(target));
+ else{
+  const tier=localStorage.getItem('pain:armorTarget:v4');
+  if(tier!==null&&/^\d+$/.test(tier)&&Number(tier)<armorLegacyTargets.length){
+   const oldDamage=armorLegacyTargets[Number(tier)];
+   // A removed damage tier is replaced by the next stricter one.
+   const migrated=armorTargets.findIndex(d=>d<=oldDamage);
+   if(migrated>=0)selectedArmorTier=migrated;
+  }
+ }
+ localStorage.setItem('pain:armorTarget:v5',String(armorTargets[selectedArmorTier]));
+}catch(e){}
 
 $('armorLevel').addEventListener('input',()=>{try{localStorage.setItem('pain:armorLevel',$('armorLevel').value)}catch(e){}initThresholds();customArmor()});
-$('armorGrid').addEventListener('click',e=>{const cell=e.target.closest('[data-index]');if(cell){selectedArmorTier=Number(cell.dataset.index);try{localStorage.setItem('pain:armorTarget:v4',String(selectedArmorTier))}catch(e){}initThresholds()}});
+$('armorGrid').addEventListener('click',e=>{const cell=e.target.closest('[data-index]');if(cell){selectedArmorTier=Number(cell.dataset.index);try{localStorage.setItem('pain:armorTarget:v5',String(armorTargets[selectedArmorTier]))}catch(e){}initThresholds()}});
 initThresholds();
 // Independent server cooldowns, one UI button, sequential requests.
 const marketUrl='https://painsimulator-market.deathtroy.workers.dev';
