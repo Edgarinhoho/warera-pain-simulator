@@ -76,12 +76,28 @@ export function reconstructCharacter({levels,gearStats=[],bonuses={},ammo="none"
   const rounding={finalOnly:Math.round(attack),beforePhase:Math.round(Math.round(prePhase)*phaseFactor),ammoFirst:Math.round(Math.round(Math.round(rawAttack*ammoFactor)*rankFactor)*phaseFactor),rankFirst:Math.round(Math.round(Math.round(rawAttack*rankFactor)*ammoFactor)*phaseFactor)};
   return {values,precision,criticalChance,criticalDamages,attackOverflow,criticalOverflow,rawAttack,attack,prePhase,rounding};
 }
+// Les entreprises partagent les mêmes points que le combat. À chaque niveau,
+// retenir au plus 2+n entreprises déjà possédées et rentables, suivant leur bénéfice net.
+// Les autres compétences économiques restent fixées (points réservés).
+export function companyPlans(companies=[],budget=200){
+  integer(budget,"Budget de points",0,200);
+  if(!Array.isArray(companies)||companies.length>100)throw Error("Liste d'entreprises invalide");
+  const profitable=companies.map((x,i)=>({name:typeof x.name==="string"&&x.name.trim()?x.name.trim().slice(0,100):"Entreprise "+(i+1),net:num(x.net,"Bénéfice entreprise "+(i+1),-Infinity)})).filter(x=>x.net>0).sort((a,b)=>b.net-a.net);
+  const maxLevel=Math.min(10,Math.max(0,profitable.length-2));
+  const result=[];
+  for(let level=0;level<=maxLevel&&skillCost(level)<=budget;level++){
+    const kept=profitable.slice(0,level+2);
+    result.push({level,points:skillCost(level),limit:2+level,kept,income:kept.reduce((sum,c)=>sum+c.net,0)});
+  }
+  return result;
+}
 export function normalizeSettings(input){
   const level=integer(input.level,"Niveau",10,50);
   const reserved=integer(input.reserved??0,"Points réservés",0,level*4);
   const b={},strategic=strategicBonuses(input.resources??{});
   for(const key of names)b[key]=num(input.bonuses?.[key]??0,"Bonus "+key,0,500)+(strategic[key]??0);
-  return {level,reserved,budget:level*4-reserved,bonuses:b,rank:num(input.rank??0,"Rang",0,100),battle:num(input.battle??0,"Bataille",0,200),help:num(input.help??0,"Aide",0,500),bounty:num(input.bounty??0,"Prime",0),extraIncome:num(input.extraIncome??0,"Revenus externes",0),pillPrice:num(input.pillPrice,"Prix pilule",0),saleFactor:num(input.saleFactor??1,"Part nette reventes",0,1),minNet:num(input.minNet??0,"Bénéfice minimal",0),allowProvisional:input.allowProvisional===true};
+  const budget=level*4-reserved,companies=input.companies??[],plans=companyPlans(companies,budget);
+  return {level,reserved,budget,companiesEnabled:companies.length>0,companyPlans:plans,bonuses:b,rank:num(input.rank??0,"Rang",0,100),battle:num(input.battle??0,"Bataille",0,200),help:num(input.help??0,"Aide",0,500),bounty:num(input.bounty??0,"Prime",0),extraIncome:num(input.extraIncome??0,"Revenus externes",0),pillPrice:num(input.pillPrice,"Prix pilule",0),saleFactor:num(input.saleFactor??1,"Part nette reventes",0,1),minNet:num(input.minNet??0,"Bénéfice minimal",0),allowProvisional:input.allowProvisional===true};
 }
 function statsFor(slot,row){
   const keys=slot==="weapons"?["attack","criticalChance"]:[STAT[slot]];
@@ -131,7 +147,8 @@ function checkCandidate(c,m,s){
   if(!c||!c.levels||!Array.isArray(c.gear)||c.gear.length!==SLOTS.length)throw Error("Configuration invalide");
   if(Object.keys(c.levels).length!==names.length)throw Error("Compétences manquantes");
   for(const key of names)integer(c.levels[key],key,0,s.level>=SKILLS[key].unlock?10:0);
-  if(spent(c.levels)>s.budget)throw Error("Budget de points dépassé");
+  const companyLevel=integer(c.companyLevel??0,"Niveau entreprises",0,s.companyPlans.length-1);
+  if(spent(c.levels)+s.companyPlans[companyLevel].points>s.budget)throw Error("Budget de points dépassé");
   for(let i=0;i<SLOTS.length;i++)integer(c.gear[i],SLOTS[i],0,m.gear[SLOTS[i]].length-1);
   if(!Object.hasOwn(FOOD,c.food)||!Object.hasOwn(AMMO,c.ammo))throw Error("Consommables invalides");
   if(m.gear.weapons[c.gear[0]].code==="knife"&&c.ammo!=="none")throw Error("Le couteau n'utilise pas de munitions");
@@ -161,32 +178,33 @@ function evaluateFast(c,m,s){
   const bounty=damage/1e6*s.bounty;
   const totalCost=wearWeapon+wearGear+ammoCost+foodCost+pillCost;
   const combatIncome=scrap+cases+bounty;
-  const net=combatIncome+s.extraIncome-totalCost;
-  return {damage,avgDamage,hits,net,combatIncome,totalCost,wearWeapon,wearGear,ammoCost,foodCost,pillCost,scrap,cases,bounty,externalIncome:s.extraIncome,foodCount,hp:values.health,hunger:values.hunger,armor:values.armor,armorHit:hit.damage,armorVerification:hit.verification,dodge:dodge*100,precision:precision*100,crit:crit*100,critDamage,effectiveAttack,loot:loot*100,initialGearCost:items.reduce((a,x)=>a+x.price,0),items,spent:spent(c.levels),provisional:items.some(i=>i.provisional)};
+  const company=s.companyPlans[c.companyLevel??0];
+  const net=combatIncome+s.extraIncome+company.income-totalCost;
+  return {damage,avgDamage,hits,net,combatIncome,totalCost,wearWeapon,wearGear,ammoCost,foodCost,pillCost,scrap,cases,bounty,externalIncome:s.extraIncome,companyIncome:company.income,companiesEnabled:s.companiesEnabled,company,foodCount,hp:values.health,hunger:values.hunger,armor:values.armor,armorHit:hit.damage,armorVerification:hit.verification,dodge:dodge*100,precision:precision*100,crit:crit*100,critDamage,effectiveAttack,loot:loot*100,initialGearCost:items.reduce((a,x)=>a+x.price,0),items,spent:spent(c.levels)+company.points,combatSpent:spent(c.levels),provisional:items.some(i=>i.provisional)};
 }
 function rng(seed){let x=seed>>>0||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296;};}
 const pick=(arr,r)=>arr[Math.floor(r()*arr.length)];
-function fill(levels,s,r){
-  let remaining=s.budget-spent(levels);
+function fill(levels,s,r,companyLevel=0){
+  let remaining=s.budget-s.companyPlans[companyLevel].points-spent(levels);
   while(remaining>0){
     const possible=names.filter(k=>levels[k]<10&&s.level>=SKILLS[k].unlock&&levels[k]+1<=remaining);
     if(!possible.length)break;
     const k=pick(possible,r);remaining-=++levels[k];
   }
 }
-function copy(c){return {levels:{...c.levels},gear:[...c.gear],food:c.food,ammo:c.ammo};}
+function copy(c){return {levels:{...c.levels},gear:[...c.gear],food:c.food,ammo:c.ammo,companyLevel:c.companyLevel??0};}
 function fixAmmo(c,m){if(m.gear.weapons[c.gear[0]].code==="knife")c.ammo="none";return c;}
-function initial(m,s,r,run){
-  const levels=Object.fromEntries(names.map(k=>[k,0]));fill(levels,s,r);
+function initial(m,s,r,run,companyLevel=0){
+  const levels=Object.fromEntries(names.map(k=>[k,0]));fill(levels,s,r,companyLevel);
   const gear=SLOTS.map(k=>run===0?0:Math.floor(r()*m.gear[k].length*(run%3===0?.35:1)));
-  return fixAmmo({levels,gear,food:pick(Object.keys(FOOD),r),ammo:pick(Object.keys(AMMO),r)},m);
+  return fixAmmo({levels,gear,companyLevel,food:pick(Object.keys(FOOD),r),ammo:pick(Object.keys(AMMO),r)},m);
 }
 function mutate(c,m,s,r){
   const n=copy(c),kind=r();
   if(kind<.43){
     const available=names.filter(k=>n.levels[k]>0);
     if(available.length)for(let i=0;i<1+Math.floor(r()*3);i++){const k=pick(available,r);if(n.levels[k]>0)n.levels[k]--;}
-    fill(n.levels,s,r);
+    fill(n.levels,s,r,n.companyLevel);
   }else if(kind<.86){
     const i=Math.floor(r()*SLOTS.length),choices=m.gear[SLOTS[i]];
     // Tous les rolls sont admissibles; favoriser également les prix bas.
@@ -197,20 +215,30 @@ function mutate(c,m,s,r){
 }
 export function optimize(m,s,{seed=20261231,iterations=36000,onProgress=()=>{}}={}){
   integer(iterations,"Itérations",100,500000);
-  const r=rng(seed),runs=12,per=Math.floor(iterations/runs);
+  const runs=12,per=Math.floor(iterations/runs);
   let best=null,closest=null,maxDamage=null,examined=0;
+  const byCompany=s.companyPlans.map(plan=>({plan,best:null,closest:null,examined:0}));
   function record(c,v){
     examined++;
+    const group=byCompany[c.companyLevel??0];group.examined++;
     const entry=()=>({candidate:copy(c),result:v});
-    if(v.net>=s.minNet-1e-8&&(!best||v.damage>best.result.damage))best=entry();
+    if(v.net>=s.minNet-1e-8){
+      if(!best||v.damage>best.result.damage)best=entry();
+      if(!group.best||v.damage>group.best.result.damage)group.best=entry();
+    }
     if(!closest||v.net>closest.result.net||(v.net===closest.result.net&&v.damage>closest.result.damage))closest=entry();
+    if(!group.closest||v.net>group.closest.result.net||(v.net===group.closest.result.net&&v.damage>group.closest.result.damage))group.closest=entry();
     if(!maxDamage||v.damage>maxDamage.result.damage)maxDamage=entry();
   }
   // Multistart déterministe: pénalités différentes permettent de traverser
   // la frontière de rentabilité; aucune prétention à l'optimum exhaustif.
-  for(let run=0;run<runs;run++){
-    let c=initial(m,s,r,run),v=evaluateFast(c,m,s);record(c,v);
-    const scale=Math.max(1,v.damage),moneyScale=Math.max(50,v.totalCost,Math.abs(s.extraIncome));
+  // Chaque niveau économique reçoit le même budget d'évaluations; aucune
+  // priorité arbitraire au nombre actuel d'entreprises.
+  for(const plan of s.companyPlans){
+    const r=rng(seed);
+    for(let run=0;run<runs;run++){
+    let c=initial(m,s,r,run,plan.level),v=evaluateFast(c,m,s);record(c,v);
+    const scale=Math.max(1,v.damage),moneyScale=Math.max(50,v.totalCost,Math.abs(s.extraIncome+plan.income));
     const penalty=[.05,.2,.6,1.5,4,12,30,100,.4,2,8,50][run];
     const score=x=>x.damage/scale-penalty*Math.max(0,s.minNet-x.net)/moneyScale+(run%4===0?.05*x.net/moneyScale:0);
     for(let i=0;i<per;i++){
@@ -218,9 +246,10 @@ export function optimize(m,s,{seed=20261231,iterations=36000,onProgress=()=>{}}=
       const delta=score(w)-score(v),temp=.03*(1-i/per)+.0001;
       if(delta>=0||r()<Math.exp(delta/temp)){c=n;v=w;}
     }
-    onProgress((run+1)/runs);
+      onProgress((plan.level*runs+run+1)/(runs*s.companyPlans.length));
+    }
   }
-  return {best,closest,maxDamage,examined,seed,coverage:m.coverage,method:"recherche heuristique déterministe"};
+  return {best,closest,maxDamage,examined,byCompany,seed,coverage:m.coverage,method:"recherche heuristique déterministe"};
 }
 // Jeu de données exclusivement fictif : aucune prétention de prix réel.
 export function demoMarket(){
