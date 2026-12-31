@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILLS,SLOTS,armorDamage,damagePerHit,reconstructCharacter,strategicBonuses,companyPlans,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
+import {SKILLS,SLOTS,armorDamage,damagePerHit,reconstructCharacter,strategicBonuses,companyPlans,selfWork,machineProduction,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
 const settings=normalizeSettings({level:30,reserved:6,pillPrice:30,rank:25,battle:60,extraIncome:200});
 const raw=demoMarket(),market=normalizeMarket(raw);
 const empty=()=>({levels:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),gear:SLOTS.map(()=>0),food:"bread",ammo:"none"});
@@ -161,4 +161,63 @@ test("Primes facultatives, butin instantané cumulé et prix nets de revente",()
   const precise=evaluate(c,market,normalizeSettings({...base,bonuses:{precision:55}}));
   assert.equal(precise.precision,100);
   assert.equal(precise.cases,v.cases);
+});
+
+test("Énergie, Production et machine : profil réel du 31/12",()=>{
+  const w=selfWork({energyLevel:1,productionLevel:2,energyBonus:20,productionBonus:6});
+  assert.equal(w.maxEnergy,130);assert.equal(w.regenPerHour,13);assert.equal(w.ppPerAction,42);
+  assert.ok(Math.abs(w.actions-31.2)<1e-10);assert.ok(Math.abs(w.pp-1310.4)<1e-10);
+  assert.ok(Math.abs(selfWork({energyLevel:1,productionLevel:2,energyBonus:20,productionBonus:6,useFraction:.5}).pp-w.pp/2)<1e-10);
+  assert.equal(selfWork().pp,720);
+  for(let n=0;n<=7;n++)assert.equal(machineProduction(n),24*n);
+  assert.throws(()=>machineProduction(8),/machine/);
+});
+test("Machine et travail : bilan exact, valeurs nettes non comptées deux fois",()=>{
+  const companies=[{name:"La Far de Ber",employeeNet:26.18,machineLevel:7,ppValue:.1066}];
+  const base={level:50,pillPrice:30,companies,resources:{lithium:4,rareEarths:4}};
+  const c=empty();
+  const passive=evaluate(c,market,normalizeSettings(base));
+  assert.ok(Math.abs(passive.companyIncome-(26.18+168*.1066))<1e-10);
+  assert.equal(passive.workIncome,0);
+  c.workLevels={energy:1,production:2};
+  const s=normalizeSettings({...base,work:{enabled:true}});
+  const v=evaluate(c,market,s);
+  assert.equal(v.workPoints,4);assert.equal(v.spent,4);
+  assert.equal(v.companyIncome,passive.companyIncome);
+  assert.ok(Math.abs(v.workIncome-1310.4*.1066)<1e-10);
+  assert.ok(Math.abs(v.net-passive.net-v.workIncome)<1e-8);
+  assert.equal(v.work.company,"La Far de Ber");
+  assert.throws(()=>evaluate(c,market,normalizeSettings(base)),/energy/);
+  const capped=normalizeSettings({...base,reserved:197,work:{enabled:true}});
+  assert.throws(()=>evaluate(c,market,capped),/Budget/);
+});
+test("Le choix des entreprises tient compte du travail, pas seulement du passif",()=>{
+  const companies=[{name:"A",net:30,ppValue:.01},{name:"B",net:20,ppValue:.02},{name:"C",net:5,ppValue:.1}];
+  const s=normalizeSettings({level:30,pillPrice:30,companies,work:{enabled:true}});
+  const c=empty(),v=evaluate(c,market,s);
+  assert.deepEqual(v.company.kept.map(x=>x.name),["C","A"]);
+  assert.equal(v.companyIncome,35);assert.equal(v.workIncome,72);
+  assert.equal(v.work.company,"C");
+  c.companyLevel=1;
+  const more=evaluate(c,market,s);
+  assert.equal(more.companyIncome,55);assert.equal(more.workIncome,72);
+  const idle=evaluate(empty(),market,normalizeSettings({level:30,pillPrice:30,companies,work:{enabled:true,useFraction:0}}));
+  assert.deepEqual(idle.company.kept.map(x=>x.name),["A","B"]);assert.equal(idle.workIncome,0);
+});
+test("Optimisation conjointe : points, revenus économiques, reproductibilité",()=>{
+  const s=normalizeSettings({level:30,pillPrice:30,rank:25,battle:60,companies:[
+    {name:"A",net:45,ppValue:.1},{name:"B",employeeNet:30,machineLevel:7,ppValue:.18},{name:"C",net:40,ppValue:.12},{name:"D",net:35,ppValue:.09}
+  ],resources:{lithium:4,rareEarths:4},work:{enabled:true,useFraction:.8}});
+  const out=optimize(market,s,{iterations:2400,seed:42});
+  assert.ok(out.best);assert.equal(out.examined,7236);
+  assert.deepEqual(out.best,optimize(market,s,{iterations:2400,seed:42}).best);
+  for(const g of out.byCompany){
+    const e=g.best||g.closest,v=e.result;
+    assert.deepEqual(v,evaluate(e.candidate,market,s));
+    assert.equal(v.spent,v.combatSpent+v.workPoints+g.plan.points);
+    assert.ok(v.spent<=s.budget);
+    assert.ok(Math.abs(v.net-v.combatIncome-s.extraIncome-v.companyIncome-v.workIncome+v.totalCost)<1e-8);
+    assert.ok(v.company.kept.length<=g.plan.limit);
+  }
+  assert.throws(()=>normalizeSettings({level:30,pillPrice:30,work:{enabled:true}}),/marge PP/);
 });
