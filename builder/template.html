@@ -37,12 +37,18 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 <label>Bénéfice minimum / jour<input name="minNet" type="number" min="0" step=".001" value="0" required></label>
 </div>
 <details><summary>Paramètres avancés du modèle</summary><div class="grid bonus">
+<label>Numéro de grade (facultatif)<input name="grade" type="number" min="1" max="120" step="1" placeholder="Par ex. 101"></label>
+<label>Charbon (nombre de régions)<input name="resource-coal" type="number" min="0" step="1" value="0" required></label>
+<label>Diamants (nombre de régions)<input name="resource-diamonds" type="number" min="0" step="1" value="0" required></label>
+<label>Uranium (nombre de régions)<input name="resource-uranium" type="number" min="0" step="1" value="0" required></label>
+</div><p class="muted" id="strategic-summary">Bonus stratégiques : +0% précision · +0 PV · +0% butin.</p>
+<p class="muted">Les bonus correspondent aux seuils 1, 4 et 9 régions. Saisis 0 si tu n'en bénéficies pas. Les bonus supplémentaires ci-dessous s'ajoutent aux ressources stratégiques.</p><div class="grid bonus">
 <label>PV gagnés via aide<input name="help" type="number" min="0" max="500" step=".1" value="0" required></label>
 <label>Revente nette (%)<input name="salePercent" type="number" min="0" max="100" step=".1" value="100" required></label>
-<label>Bonus stratégique santé (PV)<input name="bonus-health" type="number" min="0" value="0" required></label>
-<label>Bonus stratégique faim<input name="bonus-hunger" type="number" min="0" value="0" required></label>
-<label>Bonus précision<input name="bonus-precision" type="number" min="0" value="0" required></label>
-<label>Bonus chance de butin<input name="bonus-lootChance" type="number" min="0" value="0" required></label>
+<label>Autre bonus santé (PV)<input name="bonus-health" type="number" min="0" value="0" required></label>
+<label>Autre bonus faim<input name="bonus-hunger" type="number" min="0" value="0" required></label>
+<label>Autre bonus précision<input name="bonus-precision" type="number" min="0" value="0" required></label>
+<label>Autre bonus chance de butin<input name="bonus-lootChance" type="number" min="0" value="0" required></label>
 </div><label class="row" style="flex-direction:row"><input name="allowProvisional" type="checkbox"> Accepter les prix provisoires à l’import</label></details>
 <div class="row"><button id="demo" type="button">Prix fictifs</button><label class="file">Importer les prix (JSON)<input id="file" type="file" accept=".json,application/json"></label><span class="spacer"></span><button id="run" type="submit">Rechercher le meilleur build</button></div>
 <progress id="progress" max="1" value="0" hidden></progress><p id="status" role="status" class="muted"></p>
@@ -58,6 +64,7 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 <p>Compétences limitées aux niveaux de joueur 10 à 50 ; les maîtrises et les courbes de compétences doivent être confirmées avec le jeu. Les points économie sont réservés manuellement. Paliers d’armure issus d’Opti Armure, mêlant mesures en jeu, version test et seuils théoriques. Durabilité : modèle Pain 3000 (100 coups, esquive préservant les cinq armures). Prix de la pilule saisi à la main. Aucun appel réseau, aucun enregistrement serveur. La recherche est heuristique : le maximum mondial n’est pas garanti.</p>
 <p>Import : fichier JSON contenant les dix blocs marché (weapons, helmet, chest, gloves, pants, boots, food, ammo, cases, materials), sous forme d’objet indexé par bloc ou de liste de réponses, avec leurs champs rows. Les lignes sans prix exploitable sont ignorées ; le prix d’un consommable manquant bloque la simulation.</p></details>
 </main>
+<script type="application/json" id="rank-data">__RANKS__</script>
 <script type="text/plain" id="engine-source">__ENGINE__</script>
 <script>
 const $=id=>document.getElementById(id);
@@ -67,6 +74,21 @@ const UI_SKILLS={health:"Santé",hunger:"Faim",attack:"Attaque",precision:"Préc
 const UI_STATS={attack:"ATQ",criticalChance:"CC",criticalDamages:"DC",armor:"Armure",precision:"Précision",dodge:"Esquive"};
 const tiers=["common","uncommon","rare","epic","legendary","mythic"],rarity=["Gris","Vert","Bleu","Violet","Jaune","Rouge"];
 let imported=null,worker=null,active=false;
+const settingsForm=$("settings"),rankData=JSON.parse($("rank-data").textContent);
+const gradeInput=settingsForm.elements.grade,rankInput=settingsForm.elements.rank;
+gradeInput.addEventListener("input",()=>{
+ const grade=gradeInput.valueAsNumber;
+ if(Number.isInteger(grade)&&grade>=1&&grade<=120)rankInput.value=rankData.ranks[grade-1].bonus;
+});
+rankInput.addEventListener("input",()=>{gradeInput.value="";});
+const resources=()=>Object.fromEntries(["coal","diamonds","uranium"].map(key=>[key,settingsForm.elements["resource-"+key].valueAsNumber]));
+function showStrategic(){
+ const x=resources();
+ const tier=n=>n>=9?3:n>=4?2:n>=1?1:0;
+ if(Object.values(x).some(v=>!Number.isInteger(v)||v<0)){$("strategic-summary").textContent="Nombre de régions invalide.";return;}
+ $("strategic-summary").textContent="Bonus stratégiques : +"+5*tier(x.coal)+"% précision · +"+10*tier(x.diamonds)+" PV · +"+2*tier(x.uranium)+"% butin.";
+}
+for(const k of ["coal","diamonds","uranium"])settingsForm.elements["resource-"+k].addEventListener("input",showStrategic);
 function table(id,head,rows){
  const t=$(id);t.replaceChildren();if(head){const h=t.createTHead().insertRow();for(const val of head){const th=document.createElement("th");th.textContent=val;h.append(th);}}
  const body=t.createTBody();for(const row of rows){const tr=body.insertRow();for(const value of row){const cell=tr.insertCell();if(typeof value==="object") {cell.textContent=value.text;cell.className=value.cls||"";}else cell.textContent=value;}}
@@ -90,7 +112,7 @@ $("demo").onclick=()=>{imported=null;$("file").value="";$("source").textContent=
 $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{const data=JSON.parse(await f.text());imported=data;$("source").textContent="Prix importés localement : "+f.name+" — fraîcheur à confirmer.";document.forms.settings.elements.pillPrice.value="";resetResult();}catch(e){$("status").textContent="Import impossible : "+e.message;$("file").value="";}};
 $("settings").onsubmit=e=>{
  e.preventDefault();if(active)return;resetResult();
- const data=new FormData(e.target),get=k=>Number(data.get(k));const input={level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{}};
+ const data=new FormData(e.target),get=k=>Number(data.get(k));const input={level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{},resources:resources()};
  for(const k of Object.keys(UI_SKILLS))if(data.has("bonus-"+k))input.bonuses[k]=get("bonus-"+k);
  busy(true);$("progress").value=0;$("status").textContent="Recherche locale en cours…";
  let url;
