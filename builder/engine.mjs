@@ -1,0 +1,207 @@
+// Pain 3000 — moteur expérimental, entièrement pur (aucun I/O).
+// Les valeurs sont des hypothèses versionnées; ne pas confondre avec une validation en jeu.
+export const SKILLS = {
+  health:{label:"Santé",base:100,step:10,unlock:5},
+  hunger:{label:"Faim",base:4,step:1,unlock:5},
+  attack:{label:"Attaque",base:100,step:25,unlock:1},
+  precision:{label:"Précision",base:50,step:5,unlock:1},
+  criticalChance:{label:"Chance critique",base:10,step:5,unlock:5},
+  criticalDamages:{label:"Dégâts critiques",base:100,step:20,unlock:10},
+  armor:{label:"Armure",base:0,step:6,unlock:5},
+  dodge:{label:"Esquive",base:0,step:4,unlock:10},
+  lootChance:{label:"Chance de butin",base:5,step:2,unlock:10}
+};
+export const SLOTS=["weapons","helmet","chest","gloves","pants","boots"];
+export const LABELS={weapons:"Arme",helmet:"Casque",chest:"Gilet",gloves:"Gants",pants:"Pantalon",boots:"Bottes"};
+export const RARITIES=["common","uncommon","rare","epic","legendary","mythic"];
+export const RARITY_LABELS=["Gris","Vert","Bleu","Violet","Jaune","Rouge"];
+const WEAPONS=["knife","gun","rifle","sniper","tank","jet"];
+const WEAPON_LABELS=["Couteau","Pistolet","Fusil","Sniper","Tank","Jet"];
+const STAT={helmet:"criticalDamages",chest:"armor",gloves:"precision",pants:"armor",boots:"dodge"};
+const SCRAP=[2,6,18,54,162,486]; // Jaune mesuré; autres estimés (Pain 3000)
+const FOOD={bread:.10,steak:.15,cookedFish:.20};
+const AMMO={none:0,lightAmmo:.10,ammo:.20,heavyAmmo:.40};
+const MEASURED={4.9:41,4.8:43,4.6:45,4.5:48,4.3:50,4.2:55,4.1:57,4:59,3.9:62,3.8:64,3.7:67,3.6:70,3.5:73,3.3:76,3.1:84,3:92,2.9:96,2.8:101,2.7:106,2.6:111,2.5:117};
+const MISSING=new Set([4.7,4.4,3.4,3.2]);
+const ARMOR_TIERS=Array.from({length:40},(_,i)=>(49-i)/10).filter(d=>!MISSING.has(d)).map(d=>({d,min:MEASURED[d]??Math.floor(400/(d+.05)-40)+1,verification:Object.hasOwn(MEASURED,d)?"mesuré":"théorique"}));
+export function armorDamage(total){
+  if(!Number.isFinite(total)||total<0)throw Error("Armure invalide");
+  let tier=null;
+  for(const t of ARMOR_TIERS)if(total>=t.min)tier=t;
+  return tier?{damage:tier.d,verification:tier.verification}:{damage:Math.round(400/(total+40)*10)/10,verification:"théorique"};
+}
+export const skillCost=n=>n*(n+1)/2;
+export const spent=levels=>Object.values(levels).reduce((s,n)=>s+skillCost(n),0);
+const names=Object.keys(SKILLS);
+const num=(v,label,lo=0,hi=Infinity)=>{if(typeof v!=="number"||!Number.isFinite(v)||v<lo||v>hi)throw Error(label+" invalide");return v;};
+const integer=(v,label,lo=0,hi=Infinity)=>{num(v,label,lo,hi);if(!Number.isInteger(v))throw Error(label+" doit être entier");return v;};
+export function normalizeSettings(input){
+  const level=integer(input.level,"Niveau",10,50);
+  const reserved=integer(input.reserved??0,"Points réservés",0,level*4);
+  const b={};
+  for(const key of names)b[key]=num(input.bonuses?.[key]??0,"Bonus "+key,0,500);
+  return {level,reserved,budget:level*4-reserved,bonuses:b,rank:num(input.rank??0,"Rang",0,100),battle:num(input.battle??0,"Bataille",0,200),help:num(input.help??0,"Aide",0,500),bounty:num(input.bounty??0,"Prime",0),extraIncome:num(input.extraIncome??0,"Revenus externes",0),pillPrice:num(input.pillPrice,"Prix pilule",0),saleFactor:num(input.saleFactor??1,"Part nette reventes",0,1),minNet:num(input.minNet??0,"Bénéfice minimal",0),allowProvisional:input.allowProvisional===true};
+}
+function statsFor(slot,row){
+  const keys=slot==="weapons"?["attack","criticalChance"]:[STAT[slot]];
+  const out={};
+  for(const key of keys){
+    const value=row.stats?.[key]??row[key];
+    if(!Number.isInteger(value)||value<0)return null;
+    out[key]=value;
+  }
+  return out;
+}
+// Formats acceptés: export {weapons:{rows:[]}, ...} ou tableau de blocs {block, rows}.
+export function normalizeMarket(raw,allowProvisional=false){
+  const map=Array.isArray(raw)?Object.fromEntries(raw.map(b=>[b.block,b])):raw;
+  const gear={},coverage={},prices={};
+  for(const slot of SLOTS){
+    const rows=map?.[slot]?.rows;
+    if(!Array.isArray(rows))throw Error("Bloc absent : "+slot);
+    const valid=[],seen=new Set();
+    for(const row of rows){
+      const tier=RARITIES.indexOf(row.rarity);
+      if(tier<0||row.priceStale||(!allowProvisional&&row.provisional)||!Number.isFinite(row.averagePrice)||row.averagePrice<=0)continue;
+      if(row.code!==(slot==="weapons"?WEAPONS[tier]:slot+(tier+1)))continue;
+      const stats=statsFor(slot,row);
+      if(!stats)continue;
+      const key=row.code+":"+Object.values(stats).join(":");
+      if(seen.has(key))throw Error("Doublon de caractéristique : "+key);
+      seen.add(key);
+      valid.push({code:row.code,tier,stats,price:row.averagePrice,provisional:!!row.provisional,key,label:slot==="weapons"?WEAPON_LABELS[tier]:LABELS[slot]});
+    }
+    gear[slot]=valid.sort((a,b)=>a.price-b.price||a.key.localeCompare(b.key));
+    coverage[slot]={valid:valid.length,total:rows.length};
+    if(!valid.length)throw Error("Aucun prix exploitable : "+LABELS[slot]);
+  }
+  for(const [block,codes] of Object.entries({food:Object.keys(FOOD),ammo:Object.keys(AMMO).filter(k=>k!=="none"),cases:["case1","case2"],materials:["scraps"]})){
+    if(!Array.isArray(map?.[block]?.rows))throw Error("Bloc absent : "+block);
+    for(const code of codes){
+      const row=map[block].rows.find(r=>r.code===code);
+      if(!row||row.priceStale||!Number.isFinite(row.averagePrice)||row.averagePrice<=0)throw Error("Prix absent ou périmé : "+code);
+      prices[code]=row.averagePrice;
+    }
+  }
+  prices.none=0;
+  return {gear,prices,coverage};
+}
+function checkCandidate(c,m,s){
+  if(!c||!c.levels||!Array.isArray(c.gear)||c.gear.length!==SLOTS.length)throw Error("Configuration invalide");
+  if(Object.keys(c.levels).length!==names.length)throw Error("Compétences manquantes");
+  for(const key of names)integer(c.levels[key],key,0,s.level>=SKILLS[key].unlock?10:0);
+  if(spent(c.levels)>s.budget)throw Error("Budget de points dépassé");
+  for(let i=0;i<SLOTS.length;i++)integer(c.gear[i],SLOTS[i],0,m.gear[SLOTS[i]].length-1);
+  if(!Object.hasOwn(FOOD,c.food)||!Object.hasOwn(AMMO,c.ammo))throw Error("Consommables invalides");
+  if(m.gear.weapons[c.gear[0]].code==="knife"&&c.ammo!=="none")throw Error("Le couteau n'utilise pas de munitions");
+}
+// Modèle en espérance d'une journée commando sous pilule, horizon 8 h.
+export function evaluate(c,m,s){checkCandidate(c,m,s);return evaluateFast(c,m,s);}
+function evaluateFast(c,m,s){
+  const values={};
+  for(const key of names)values[key]=SKILLS[key].base+SKILLS[key].step*c.levels[key]+s.bonuses[key];
+  const items=c.gear.map((idx,i)=>m.gear[SLOTS[i]][idx]);
+  for(const item of items)for(const [k,v] of Object.entries(item.stats))values[k]+=v;
+  const precision=Math.min(100,values.precision)/100;
+  const crit=Math.min(100,values.criticalChance)/100;
+  const critDamage=values.criticalDamages+Math.max(0,values.criticalChance-100)*4;
+  const rawAttack=values.attack+Math.max(0,values.precision-100)*4;
+  const ammo=items[0].code==="knife"?"none":c.ammo;
+  const effectiveAttack=rawAttack*(1+AMMO[ammo])*1.6*(1+s.rank/100)*(1+s.battle/100);
+  const avgDamage=effectiveAttack*((1-precision)*.5+precision*(1+crit*critDamage/100));
+  const dodge=values.dodge/(values.dodge+40);
+  const hit=armorDamage(values.armor);
+  const foodCount=Math.floor(values.hunger*1.8+1e-8);
+  const healthyBudget=Math.max(0,values.health*1.8+s.help+foodCount*values.health*FOOD[c.food]-10);
+  const hits=healthyBudget/(hit.damage*(1-dodge));
+  const damage=hits*avgDamage;
+  const price=m.prices;
+  const wearWeapon=hits*items[0].price/100;
+  const wearGear=hits*(1-dodge)*items.slice(1).reduce((a,x)=>a+x.price,0)/100;
+  const ammoCost=hits*price[ammo],foodCost=foodCount*price[c.food],pillCost=s.pillPrice;
+  const scrap=hits/100*price.scraps*(SCRAP[items[0].tier]+(1-dodge)*items.slice(1).reduce((a,x)=>a+SCRAP[x.tier],0))*s.saleFactor;
+  const loot=Math.min(100,values.lootChance)/100;
+  const cases=hits*loot*(price.case1+price.case2/100)*s.saleFactor;
+  const bounty=damage/1e6*s.bounty;
+  const totalCost=wearWeapon+wearGear+ammoCost+foodCost+pillCost;
+  const combatIncome=scrap+cases+bounty;
+  const net=combatIncome+s.extraIncome-totalCost;
+  return {damage,avgDamage,hits,net,combatIncome,totalCost,wearWeapon,wearGear,ammoCost,foodCost,pillCost,scrap,cases,bounty,externalIncome:s.extraIncome,foodCount,hp:values.health,hunger:values.hunger,armor:values.armor,armorHit:hit.damage,armorVerification:hit.verification,dodge:dodge*100,precision:precision*100,crit:crit*100,critDamage,effectiveAttack,loot:loot*100,initialGearCost:items.reduce((a,x)=>a+x.price,0),items,spent:spent(c.levels),provisional:items.some(i=>i.provisional)};
+}
+function rng(seed){let x=seed>>>0||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296;};}
+const pick=(arr,r)=>arr[Math.floor(r()*arr.length)];
+function fill(levels,s,r){
+  let remaining=s.budget-spent(levels);
+  while(remaining>0){
+    const possible=names.filter(k=>levels[k]<10&&s.level>=SKILLS[k].unlock&&levels[k]+1<=remaining);
+    if(!possible.length)break;
+    const k=pick(possible,r);remaining-=++levels[k];
+  }
+}
+function copy(c){return {levels:{...c.levels},gear:[...c.gear],food:c.food,ammo:c.ammo};}
+function fixAmmo(c,m){if(m.gear.weapons[c.gear[0]].code==="knife")c.ammo="none";return c;}
+function initial(m,s,r,run){
+  const levels=Object.fromEntries(names.map(k=>[k,0]));fill(levels,s,r);
+  const gear=SLOTS.map(k=>run===0?0:Math.floor(r()*m.gear[k].length*(run%3===0?.35:1)));
+  return fixAmmo({levels,gear,food:pick(Object.keys(FOOD),r),ammo:pick(Object.keys(AMMO),r)},m);
+}
+function mutate(c,m,s,r){
+  const n=copy(c),kind=r();
+  if(kind<.43){
+    const available=names.filter(k=>n.levels[k]>0);
+    if(available.length)for(let i=0;i<1+Math.floor(r()*3);i++){const k=pick(available,r);if(n.levels[k]>0)n.levels[k]--;}
+    fill(n.levels,s,r);
+  }else if(kind<.86){
+    const i=Math.floor(r()*SLOTS.length),choices=m.gear[SLOTS[i]];
+    // Tous les rolls sont admissibles; favoriser également les prix bas.
+    n.gear[i]=Math.floor(r()*choices.length*(r()<.4?.30:1));
+  }else if(kind<.94)n.food=pick(Object.keys(FOOD),r);
+  else n.ammo=pick(Object.keys(AMMO),r);
+  return fixAmmo(n,m);
+}
+export function optimize(m,s,{seed=20261231,iterations=36000,onProgress=()=>{}}={}){
+  integer(iterations,"Itérations",100,500000);
+  const r=rng(seed),runs=12,per=Math.floor(iterations/runs);
+  let best=null,closest=null,maxDamage=null,examined=0;
+  function record(c,v){
+    examined++;
+    const entry=()=>({candidate:copy(c),result:v});
+    if(v.net>=s.minNet-1e-8&&(!best||v.damage>best.result.damage))best=entry();
+    if(!closest||v.net>closest.result.net||(v.net===closest.result.net&&v.damage>closest.result.damage))closest=entry();
+    if(!maxDamage||v.damage>maxDamage.result.damage)maxDamage=entry();
+  }
+  // Multistart déterministe: pénalités différentes permettent de traverser
+  // la frontière de rentabilité; aucune prétention à l'optimum exhaustif.
+  for(let run=0;run<runs;run++){
+    let c=initial(m,s,r,run),v=evaluateFast(c,m,s);record(c,v);
+    const scale=Math.max(1,v.damage),moneyScale=Math.max(50,v.totalCost,Math.abs(s.extraIncome));
+    const penalty=[.05,.2,.6,1.5,4,12,30,100,.4,2,8,50][run];
+    const score=x=>x.damage/scale-penalty*Math.max(0,s.minNet-x.net)/moneyScale+(run%4===0?.05*x.net/moneyScale:0);
+    for(let i=0;i<per;i++){
+      const n=mutate(c,m,s,r),w=evaluateFast(n,m,s);record(n,w);
+      const delta=score(w)-score(v),temp=.03*(1-i/per)+.0001;
+      if(delta>=0||r()<Math.exp(delta/temp)){c=n;v=w;}
+    }
+    onProgress((run+1)/runs);
+  }
+  return {best,closest,maxDamage,examined,seed,coverage:m.coverage,method:"recherche heuristique déterministe"};
+}
+// Jeu de données exclusivement fictif : aucune prétention de prix réel.
+export function demoMarket(){
+  const blocks={};
+  const ranges={weapons:[[21,40],[51,60],[71,90],[101,130],[141,170],[221,300]],helmet:[[1,15],[16,30],[31,50],[71,90],[91,110],[121,150]],chest:[[1,5],[6,10],[11,15],[21,30],[36,50],[56,70]],pants:[[1,5],[6,10],[11,15],[21,30],[36,50],[56,70]],gloves:[[1,5],[6,10],[11,15],[21,25],[31,40],[51,60]],boots:[[1,5],[6,10],[11,15],[21,25],[31,40],[51,60]]};
+  const critRange=[[1,5],[6,10],[11,15],[16,20],[26,35],[41,50]],cost=[3,8,22,55,150,650];
+  for(const slot of SLOTS){
+    const rows=[];
+    for(let tier=0;tier<6;tier++){
+      const [min,max]=ranges[slot][tier];
+      for(let v=min;v<=max;v++)for(let q=slot==="weapons"?critRange[tier][0]:0;q<=(slot==="weapons"?critRange[tier][1]:0);q++){
+        const quality=(v-min)/(max-min||1)+(slot==="weapons"?(q-critRange[tier][0])/(critRange[tier][1]-critRange[tier][0]||1):0);
+        rows.push({code:slot==="weapons"?WEAPONS[tier]:slot+(tier+1),rarity:RARITIES[tier],stats:slot==="weapons"?{attack:v,criticalChance:q}:{[STAT[slot]]:v},averagePrice:Math.round(cost[tier]*(1+quality*.25)*1000)/1000,provisional:false});
+      }
+    }
+    blocks[slot]={block:slot,rows};
+  }
+  for(const [block,values] of Object.entries({food:{bread:1.6,steak:3, cookedFish:7},ammo:{lightAmmo:.2,ammo:.4,heavyAmmo:.8},cases:{case1:3.8,case2:25},materials:{scraps:.1}}))blocks[block]={block,rows:Object.entries(values).map(([code,averagePrice])=>({code,averagePrice}))};
+  return blocks;
+}
