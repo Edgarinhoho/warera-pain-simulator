@@ -35,6 +35,20 @@ export const spent=levels=>Object.values(levels).reduce((s,n)=>s+skillCost(n),0)
 const names=Object.keys(SKILLS);
 const num=(v,label,lo=0,hi=Infinity)=>{if(typeof v!=="number"||!Number.isFinite(v)||v<lo||v>hi)throw Error(label+" invalide");return v;};
 const integer=(v,label,lo=0,hi=Infinity)=>{num(v,label,lo,hi);if(!Number.isInteger(v))throw Error(label+" doit être entier");return v;};
+// Noyau de dégâts commun: entrée = caractéristiques FINALES affichées en jeu,
+// attaque comprenant déjà arme, munition, rang et pilule/malus, mais PAS la bataille.
+// Les dégâts critiques sont un bonus (+270% signifie ×3,7 sur un critique).
+export function damagePerHit({attack,battle,precision,criticalChance,criticalDamages}){
+  num(attack,"Attaque");num(battle,"Bonus bataille",-100);
+  num(precision,"Précision",0,100);num(criticalChance,"Chance critique",0,100);
+  num(criticalDamages,"Dégâts critiques");
+  const effectiveAttack=attack*(1+battle/100);
+  const p=precision/100,c=criticalChance/100;
+  const missProbability=1-p,normalProbability=p*(1-c),criticalProbability=p*c;
+  const missDamage=effectiveAttack*.5,normalDamage=effectiveAttack,criticalDamage=effectiveAttack*(1+criticalDamages/100);
+  const avgDamage=effectiveAttack*((1-p)*.5+p*(1+c*criticalDamages/100));
+  return {effectiveAttack,missProbability,normalProbability,criticalProbability,missDamage,normalDamage,criticalDamage,avgDamage};
+}
 export function normalizeSettings(input){
   const level=integer(input.level,"Niveau",10,50);
   const reserved=integer(input.reserved??0,"Points réservés",0,level*4);
@@ -107,8 +121,8 @@ function evaluateFast(c,m,s){
   const critDamage=values.criticalDamages+Math.max(0,values.criticalChance-100)*4;
   const rawAttack=values.attack+Math.max(0,values.precision-100)*4;
   const ammo=items[0].code==="knife"?"none":c.ammo;
-  const effectiveAttack=rawAttack*(1+AMMO[ammo])*1.6*(1+s.rank/100)*(1+s.battle/100);
-  const avgDamage=effectiveAttack*((1-precision)*.5+precision*(1+crit*critDamage/100));
+  const attack=rawAttack*(1+AMMO[ammo])*1.6*(1+s.rank/100);
+  const {effectiveAttack,avgDamage}=damagePerHit({attack,battle:s.battle,precision:precision*100,criticalChance:crit*100,criticalDamages:critDamage});
   const dodge=values.dodge/(values.dodge+40);
   const hit=armorDamage(values.armor);
   const foodCount=Math.floor(values.hunger*1.8+1e-8);
