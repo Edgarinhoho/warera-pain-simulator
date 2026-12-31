@@ -10,7 +10,7 @@ p{margin:6px 0 12px}small,.muted{color:var(--muted)}.badge{color:var(--amber);bo
 .panel{padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:14px}
 .message{border-left:3px solid var(--amber);padding-left:12px;color:var(--amber);margin:0 0 14px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
-input,button{font:inherit}input[type=number]{background:#111b26;color:var(--text);padding:8px 10px;border:1px solid var(--line);border-radius:5px;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+input,button,textarea{font:inherit}textarea{background:#111b26;color:var(--text);padding:8px 10px;border:1px solid var(--line);border-radius:5px;width:100%;resize:vertical}input[type=number]{background:#111b26;color:var(--text);padding:8px 10px;border:1px solid var(--line);border-radius:5px;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
 button,.file{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 15px;border-radius:5px;border:1px solid var(--line);background:#26364a;color:var(--text);cursor:pointer;font-size:14px;font-weight:600}
 button:disabled,.file:has(input:disabled){opacity:.5;cursor:default}#run{background:#365e8c;border-color:#6292c6}.file input{max-width:230px;font-size:12px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.row .spacer{flex:1}
@@ -28,14 +28,19 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 <p id="source" class="message" aria-live="polite">Prix de démonstration fictifs — les résultats ne sont pas des recommandations d’achat.</p>
 <form id="settings"><div class="grid">
 <label>Niveau du joueur<input name="level" type="number" min="10" max="50" value="30" required></label>
-<label>Points réservés hors combat<input name="reserved" type="number" min="0" max="200" value="6" required></label>
+<label>Points réservés (hors combat et entreprises)<input name="reserved" type="number" min="0" max="200" value="6" required></label>
 <label>Bonus de rang (%)<input name="rank" type="number" min="0" max="100" step=".1" value="25" required></label>
 <label>Bonus de bataille (%)<input name="battle" type="number" min="0" max="200" step=".1" value="60" required></label>
 <label>Prix de la pilule<input name="pillPrice" type="number" min="0" step=".001" value="30" required></label>
 <label>Prime par million<input name="bounty" type="number" min="0" step=".001" value="30" required></label>
-<label>Revenus complémentaires / jour<input name="extraIncome" type="number" min="0" step=".001" value="200" required></label>
+<label>Autres revenus / jour (hors entreprises saisies)<input name="extraIncome" type="number" min="0" step=".001" value="200" required></label>
 <label>Bénéfice minimum / jour<input name="minNet" type="number" min="0" step=".001" value="0" required></label>
 </div>
+<details><summary>Entreprises — optimiser leur nombre</summary>
+<label style="margin-top:8px">Bénéfice net par entreprise et par jour (une ligne par entreprise)<textarea name="companies" rows="4" placeholder="Boulangerie ; 45&#10;Acier ; 32,5&#10;Fer ; 21"></textarea></label>
+<p class="muted">Saisis les entreprises dont tu disposes, même désactivées. Indique leur bénéfice net à gestion et production constantes, machine et employés inclus, charges déduites. Exemple : <code>Acier ; 32,5</code>. Le Builder compare 2, 3, 4… entreprises selon leur rentabilité. Laisse vide pour exclure ce module.</p>
+<p class="muted">Ne compte pas ces bénéfices dans les autres revenus ni les points de la limite d’entreprises dans les points réservés. La gestion, la production et l'énergie restent fixes pour le moment.</p>
+</details>
 <details><summary>Paramètres avancés du modèle</summary><div class="grid bonus">
 <label>Numéro de grade (facultatif)<input name="grade" type="number" min="1" max="120" step="1" placeholder="Par ex. 101"></label>
 <label>Charbon (nombre de régions)<input name="resource-coal" type="number" min="0" step="1" value="0" required></label>
@@ -57,6 +62,7 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 <section class="panel" id="results" hidden aria-live="polite"><h2 id="resultTitle">Configuration proposée</h2><p id="resultNote" class="muted"></p>
 <div class="cards" id="metrics"></div>
 <div class="split"><div><h3>Compétences</h3><table id="skills"></table></div><div><h3>Équipement à rechercher</h3><div class="scroll"><table id="gear"></table></div></div></div>
+<section id="company-results" hidden style="margin-top:16px"><h3>Comparaison des entreprises actives</h3><div class="scroll"><table id="company-table"></table></div><p id="company-kept" class="muted"></p><p class="muted">Pour chaque niveau, la meilleure configuration rentable trouvée est comparée (recherche heuristique). Les déficits sont signalés au lieu d’inventer un équilibre.</p></section>
 <div class="split" style="margin-top:16px"><div><h3>Bilan quotidien</h3><table id="finance"></table></div><div><h3>Performance estimée</h3><table id="performance"></table></div></div>
 </section>
 <details class="panel"><summary>Hypothèses et limites du laboratoire</summary>
@@ -871,12 +877,28 @@ export function reconstructCharacter({levels,gearStats=[],bonuses={},ammo="none"
   const rounding={finalOnly:Math.round(attack),beforePhase:Math.round(Math.round(prePhase)*phaseFactor),ammoFirst:Math.round(Math.round(Math.round(rawAttack*ammoFactor)*rankFactor)*phaseFactor),rankFirst:Math.round(Math.round(Math.round(rawAttack*rankFactor)*ammoFactor)*phaseFactor)};
   return {values,precision,criticalChance,criticalDamages,attackOverflow,criticalOverflow,rawAttack,attack,prePhase,rounding};
 }
+// Les entreprises partagent les mêmes points que le combat. À chaque niveau,
+// retenir au plus 2+n entreprises déjà possédées et rentables, suivant leur bénéfice net.
+// Les autres compétences économiques restent fixées (points réservés).
+export function companyPlans(companies=[],budget=200){
+  integer(budget,"Budget de points",0,200);
+  if(!Array.isArray(companies)||companies.length>100)throw Error("Liste d'entreprises invalide");
+  const profitable=companies.map((x,i)=>({name:typeof x.name==="string"&&x.name.trim()?x.name.trim().slice(0,100):"Entreprise "+(i+1),net:num(x.net,"Bénéfice entreprise "+(i+1),-Infinity)})).filter(x=>x.net>0).sort((a,b)=>b.net-a.net);
+  const maxLevel=Math.min(10,Math.max(0,profitable.length-2));
+  const result=[];
+  for(let level=0;level<=maxLevel&&skillCost(level)<=budget;level++){
+    const kept=profitable.slice(0,level+2);
+    result.push({level,points:skillCost(level),limit:2+level,kept,income:kept.reduce((sum,c)=>sum+c.net,0)});
+  }
+  return result;
+}
 export function normalizeSettings(input){
   const level=integer(input.level,"Niveau",10,50);
   const reserved=integer(input.reserved??0,"Points réservés",0,level*4);
   const b={},strategic=strategicBonuses(input.resources??{});
   for(const key of names)b[key]=num(input.bonuses?.[key]??0,"Bonus "+key,0,500)+(strategic[key]??0);
-  return {level,reserved,budget:level*4-reserved,bonuses:b,rank:num(input.rank??0,"Rang",0,100),battle:num(input.battle??0,"Bataille",0,200),help:num(input.help??0,"Aide",0,500),bounty:num(input.bounty??0,"Prime",0),extraIncome:num(input.extraIncome??0,"Revenus externes",0),pillPrice:num(input.pillPrice,"Prix pilule",0),saleFactor:num(input.saleFactor??1,"Part nette reventes",0,1),minNet:num(input.minNet??0,"Bénéfice minimal",0),allowProvisional:input.allowProvisional===true};
+  const budget=level*4-reserved,companies=input.companies??[],plans=companyPlans(companies,budget);
+  return {level,reserved,budget,companiesEnabled:companies.length>0,companyPlans:plans,bonuses:b,rank:num(input.rank??0,"Rang",0,100),battle:num(input.battle??0,"Bataille",0,200),help:num(input.help??0,"Aide",0,500),bounty:num(input.bounty??0,"Prime",0),extraIncome:num(input.extraIncome??0,"Revenus externes",0),pillPrice:num(input.pillPrice,"Prix pilule",0),saleFactor:num(input.saleFactor??1,"Part nette reventes",0,1),minNet:num(input.minNet??0,"Bénéfice minimal",0),allowProvisional:input.allowProvisional===true};
 }
 function statsFor(slot,row){
   const keys=slot==="weapons"?["attack","criticalChance"]:[STAT[slot]];
@@ -926,7 +948,8 @@ function checkCandidate(c,m,s){
   if(!c||!c.levels||!Array.isArray(c.gear)||c.gear.length!==SLOTS.length)throw Error("Configuration invalide");
   if(Object.keys(c.levels).length!==names.length)throw Error("Compétences manquantes");
   for(const key of names)integer(c.levels[key],key,0,s.level>=SKILLS[key].unlock?10:0);
-  if(spent(c.levels)>s.budget)throw Error("Budget de points dépassé");
+  const companyLevel=integer(c.companyLevel??0,"Niveau entreprises",0,s.companyPlans.length-1);
+  if(spent(c.levels)+s.companyPlans[companyLevel].points>s.budget)throw Error("Budget de points dépassé");
   for(let i=0;i<SLOTS.length;i++)integer(c.gear[i],SLOTS[i],0,m.gear[SLOTS[i]].length-1);
   if(!Object.hasOwn(FOOD,c.food)||!Object.hasOwn(AMMO,c.ammo))throw Error("Consommables invalides");
   if(m.gear.weapons[c.gear[0]].code==="knife"&&c.ammo!=="none")throw Error("Le couteau n'utilise pas de munitions");
@@ -956,32 +979,33 @@ function evaluateFast(c,m,s){
   const bounty=damage/1e6*s.bounty;
   const totalCost=wearWeapon+wearGear+ammoCost+foodCost+pillCost;
   const combatIncome=scrap+cases+bounty;
-  const net=combatIncome+s.extraIncome-totalCost;
-  return {damage,avgDamage,hits,net,combatIncome,totalCost,wearWeapon,wearGear,ammoCost,foodCost,pillCost,scrap,cases,bounty,externalIncome:s.extraIncome,foodCount,hp:values.health,hunger:values.hunger,armor:values.armor,armorHit:hit.damage,armorVerification:hit.verification,dodge:dodge*100,precision:precision*100,crit:crit*100,critDamage,effectiveAttack,loot:loot*100,initialGearCost:items.reduce((a,x)=>a+x.price,0),items,spent:spent(c.levels),provisional:items.some(i=>i.provisional)};
+  const company=s.companyPlans[c.companyLevel??0];
+  const net=combatIncome+s.extraIncome+company.income-totalCost;
+  return {damage,avgDamage,hits,net,combatIncome,totalCost,wearWeapon,wearGear,ammoCost,foodCost,pillCost,scrap,cases,bounty,externalIncome:s.extraIncome,companyIncome:company.income,companiesEnabled:s.companiesEnabled,company,foodCount,hp:values.health,hunger:values.hunger,armor:values.armor,armorHit:hit.damage,armorVerification:hit.verification,dodge:dodge*100,precision:precision*100,crit:crit*100,critDamage,effectiveAttack,loot:loot*100,initialGearCost:items.reduce((a,x)=>a+x.price,0),items,spent:spent(c.levels)+company.points,combatSpent:spent(c.levels),provisional:items.some(i=>i.provisional)};
 }
 function rng(seed){let x=seed>>>0||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return(x>>>0)/4294967296;};}
 const pick=(arr,r)=>arr[Math.floor(r()*arr.length)];
-function fill(levels,s,r){
-  let remaining=s.budget-spent(levels);
+function fill(levels,s,r,companyLevel=0){
+  let remaining=s.budget-s.companyPlans[companyLevel].points-spent(levels);
   while(remaining>0){
     const possible=names.filter(k=>levels[k]<10&&s.level>=SKILLS[k].unlock&&levels[k]+1<=remaining);
     if(!possible.length)break;
     const k=pick(possible,r);remaining-=++levels[k];
   }
 }
-function copy(c){return {levels:{...c.levels},gear:[...c.gear],food:c.food,ammo:c.ammo};}
+function copy(c){return {levels:{...c.levels},gear:[...c.gear],food:c.food,ammo:c.ammo,companyLevel:c.companyLevel??0};}
 function fixAmmo(c,m){if(m.gear.weapons[c.gear[0]].code==="knife")c.ammo="none";return c;}
-function initial(m,s,r,run){
-  const levels=Object.fromEntries(names.map(k=>[k,0]));fill(levels,s,r);
+function initial(m,s,r,run,companyLevel=0){
+  const levels=Object.fromEntries(names.map(k=>[k,0]));fill(levels,s,r,companyLevel);
   const gear=SLOTS.map(k=>run===0?0:Math.floor(r()*m.gear[k].length*(run%3===0?.35:1)));
-  return fixAmmo({levels,gear,food:pick(Object.keys(FOOD),r),ammo:pick(Object.keys(AMMO),r)},m);
+  return fixAmmo({levels,gear,companyLevel,food:pick(Object.keys(FOOD),r),ammo:pick(Object.keys(AMMO),r)},m);
 }
 function mutate(c,m,s,r){
   const n=copy(c),kind=r();
   if(kind<.43){
     const available=names.filter(k=>n.levels[k]>0);
     if(available.length)for(let i=0;i<1+Math.floor(r()*3);i++){const k=pick(available,r);if(n.levels[k]>0)n.levels[k]--;}
-    fill(n.levels,s,r);
+    fill(n.levels,s,r,n.companyLevel);
   }else if(kind<.86){
     const i=Math.floor(r()*SLOTS.length),choices=m.gear[SLOTS[i]];
     // Tous les rolls sont admissibles; favoriser également les prix bas.
@@ -992,20 +1016,30 @@ function mutate(c,m,s,r){
 }
 export function optimize(m,s,{seed=20261231,iterations=36000,onProgress=()=>{}}={}){
   integer(iterations,"Itérations",100,500000);
-  const r=rng(seed),runs=12,per=Math.floor(iterations/runs);
+  const runs=12,per=Math.floor(iterations/runs);
   let best=null,closest=null,maxDamage=null,examined=0;
+  const byCompany=s.companyPlans.map(plan=>({plan,best:null,closest:null,examined:0}));
   function record(c,v){
     examined++;
+    const group=byCompany[c.companyLevel??0];group.examined++;
     const entry=()=>({candidate:copy(c),result:v});
-    if(v.net>=s.minNet-1e-8&&(!best||v.damage>best.result.damage))best=entry();
+    if(v.net>=s.minNet-1e-8){
+      if(!best||v.damage>best.result.damage)best=entry();
+      if(!group.best||v.damage>group.best.result.damage)group.best=entry();
+    }
     if(!closest||v.net>closest.result.net||(v.net===closest.result.net&&v.damage>closest.result.damage))closest=entry();
+    if(!group.closest||v.net>group.closest.result.net||(v.net===group.closest.result.net&&v.damage>group.closest.result.damage))group.closest=entry();
     if(!maxDamage||v.damage>maxDamage.result.damage)maxDamage=entry();
   }
   // Multistart déterministe: pénalités différentes permettent de traverser
   // la frontière de rentabilité; aucune prétention à l'optimum exhaustif.
-  for(let run=0;run<runs;run++){
-    let c=initial(m,s,r,run),v=evaluateFast(c,m,s);record(c,v);
-    const scale=Math.max(1,v.damage),moneyScale=Math.max(50,v.totalCost,Math.abs(s.extraIncome));
+  // Chaque niveau économique reçoit le même budget d'évaluations; aucune
+  // priorité arbitraire au nombre actuel d'entreprises.
+  for(const plan of s.companyPlans){
+    const r=rng(seed);
+    for(let run=0;run<runs;run++){
+    let c=initial(m,s,r,run,plan.level),v=evaluateFast(c,m,s);record(c,v);
+    const scale=Math.max(1,v.damage),moneyScale=Math.max(50,v.totalCost,Math.abs(s.extraIncome+plan.income));
     const penalty=[.05,.2,.6,1.5,4,12,30,100,.4,2,8,50][run];
     const score=x=>x.damage/scale-penalty*Math.max(0,s.minNet-x.net)/moneyScale+(run%4===0?.05*x.net/moneyScale:0);
     for(let i=0;i<per;i++){
@@ -1013,9 +1047,10 @@ export function optimize(m,s,{seed=20261231,iterations=36000,onProgress=()=>{}}=
       const delta=score(w)-score(v),temp=.03*(1-i/per)+.0001;
       if(delta>=0||r()<Math.exp(delta/temp)){c=n;v=w;}
     }
-    onProgress((run+1)/runs);
+      onProgress((plan.level*runs+run+1)/(runs*s.companyPlans.length));
+    }
   }
-  return {best,closest,maxDamage,examined,seed,coverage:m.coverage,method:"recherche heuristique déterministe"};
+  return {best,closest,maxDamage,examined,byCompany,seed,coverage:m.coverage,method:"recherche heuristique déterministe"};
 }
 // Jeu de données exclusivement fictif : aucune prétention de prix réel.
 export function demoMarket(){
@@ -1070,9 +1105,19 @@ function render(out,minNet){
  $("results").hidden=false;$("resultTitle").textContent=out.best?"Meilleure configuration trouvée":"Aucun build à l’équilibre trouvé";
  $("resultNote").textContent=(imported?"Prix importés, non vérifiés":"DONNÉES FICTIVES")+" · "+fmt(out.examined)+" configurations évaluées · "+(out.best?"Seuil respecté":"Configuration la moins déficitaire trouvée")+(r.provisional?" · contient des prix provisoires":"");
  $("metrics").replaceChildren(metric("Dégâts / jour",fmt(r.damage)),metric("Bilan net / jour",money(r.net),r.net>=minNet?"positive":"negative"),metric("Achat d’un set neuf",money(r.initialGearCost)));
- table("skills",["Compétence","Niveau","Points"],Object.entries(c.levels).map(([k,v])=>[UI_SKILLS[k],v,v*(v+1)/2]).concat([["Points utilisés","",r.spent]]));
+ const skillRows=Object.entries(c.levels).map(([k,v])=>[UI_SKILLS[k],v,v*(v+1)/2]);
+ if(r.companiesEnabled)skillRows.push(["Limite d’entreprises",r.company.level,r.company.points]);
+ table("skills",["Compétence","Niveau","Points"],skillRows.concat([["Points utilisés","",r.spent]]));
+ $("company-results").hidden=!r.companiesEnabled;
+ if(r.companiesEnabled){
+   table("company-table",["Actives","Points","Revenu net/j","Dégâts/j","Bilan/j"],out.byCompany.map(g=>{
+     const x=g.best||g.closest,v=x.result,selected=g.plan.level===r.company.level;
+     return [{text:g.plan.kept.length+(selected?" ✓":""),cls:selected?"positive":""},g.plan.points,money(g.plan.income),g.best?fmt(v.damage):"—",{text:money(v.net),cls:g.best?"positive":"negative"}];
+   }));
+   $("company-kept").textContent="Entreprises à conserver actives : "+(r.company.kept.map(x=>x.name).join(", ")||"aucune entreprise bénéficiaire")+".";
+ }
  table("gear",["Item","Statistique","Prix"],r.items.map(x=>[{text:x.label+" · "+rarity[x.tier],cls:"gear-"+tiers[x.tier]},Object.entries(x.stats).map(([k,v])=>UI_STATS[k]+" "+v).join(" / "),money(x.price)+(x.provisional?" *":"")]));
- table("finance",null,[["Munitions",money(-r.ammoCost)],["Nourriture",money(-r.foodCost)],["Pilule",money(-r.pillCost)],["Usure arme",money(-r.wearWeapon)],["Usure armures",money(-r.wearGear)],["Caisses",money(r.cases)],["Ferraille",money(r.scrap)],["Primes",money(r.bounty)],["Revenus supplémentaires",money(r.externalIncome)],["Total net",{text:money(r.net),cls:r.net>=minNet?"positive":"negative"}]]);
+ table("finance",null,[["Munitions",money(-r.ammoCost)],["Nourriture",money(-r.foodCost)],["Pilule",money(-r.pillCost)],["Usure arme",money(-r.wearWeapon)],["Usure armures",money(-r.wearGear)],["Caisses",money(r.cases)],["Ferraille",money(r.scrap)],["Primes",money(r.bounty)],["Revenus entreprises",money(r.companyIncome)],["Autres revenus",money(r.externalIncome)],["Total net",{text:money(r.net),cls:r.net>=minNet?"positive":"negative"}]]);
  const food={bread:"Pain",steak:"Steak",cookedFish:"Poisson cuit"},ammo={none:"Aucune",lightAmmo:"Légères",ammo:"Moyennes",heavyAmmo:"Lourdes"};
  table("performance",null,[["Frappes / jour",fmt(r.hits,1)],["Dégâts moyens / frappe",fmt(r.avgDamage,1)],["Santé / faim",fmt(r.hp)+" / "+fmt(r.hunger)],["Armure totale",fmt(r.armor)],["PV perdus (hors esquive)",fmt(r.armorHit,1)+" ("+r.armorVerification+")"],["Esquive",fmt(r.dodge,2)+"%"],["Aliments",r.foodCount+" × "+food[c.food]],["Munitions",ammo[c.ammo]],["Dégâts max testés (sans contrainte)",fmt(out.maxDamage.result.damage)]]);
  $("results").scrollIntoView({behavior:"smooth",block:"start"});
@@ -1083,7 +1128,16 @@ $("demo").onclick=()=>{imported=null;$("file").value="";$("source").textContent=
 $("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{const data=JSON.parse(await f.text());imported=data;$("source").textContent="Prix importés localement : "+f.name+" — fraîcheur à confirmer.";document.forms.settings.elements.pillPrice.value="";resetResult();}catch(e){$("status").textContent="Import impossible : "+e.message;$("file").value="";}};
 $("settings").onsubmit=e=>{
  e.preventDefault();if(active)return;resetResult();
- const data=new FormData(e.target),get=k=>Number(data.get(k));const input={level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{},resources:resources()};
+ const data=new FormData(e.target),get=k=>Number(data.get(k));
+ let companies;
+ try{
+   companies=String(data.get("companies")??"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{
+     const split=line.lastIndexOf(";"),name=split<0?"Entreprise "+(i+1):line.slice(0,split).trim(),raw=(split<0?line:line.slice(split+1)).trim().replace(/ /g,"").replace(",",".");
+     if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)||!Number.isFinite(Number(raw)))throw Error("Bénéfice entreprise invalide à la ligne "+(i+1));
+     return {name,net:Number(raw)};
+   });
+ }catch(err){$("status").textContent=err.message;return;}
+ const input={companies,level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{},resources:resources()};
  for(const k of Object.keys(UI_SKILLS))if(data.has("bonus-"+k))input.bonuses[k]=get("bonus-"+k);
  busy(true);$("progress").value=0;$("status").textContent="Recherche locale en cours…";
  let url;
