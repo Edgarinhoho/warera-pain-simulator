@@ -28,7 +28,7 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 <p id="source" class="message" aria-live="polite">Prix de démonstration fictifs — les résultats ne sont pas des recommandations d’achat.</p>
 <form id="settings"><div class="grid">
 <label>Niveau du joueur<input name="level" type="number" min="10" max="50" value="30" required></label>
-<label>Points réservés (hors combat et entreprises)<input name="reserved" type="number" min="0" max="200" value="6" required></label>
+<label>Points réservés (hors compétences optimisées)<input name="reserved" type="number" min="0" max="200" value="6" required></label>
 <label>Bonus de rang (%)<input name="rank" type="number" min="0" max="100" step=".1" value="25" required></label>
 <label>Bonus de bataille (%)<input name="battle" type="number" min="0" max="200" step=".1" value="60" required></label>
 <label>Prix de la pilule<input name="pillPrice" type="number" min="0" step=".001" value="30" required></label>
@@ -37,16 +37,23 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 <label>Bénéfice minimum / jour<input name="minNet" type="number" min="0" step=".001" value="0" required></label>
 </div>
 <details><summary>Entreprises — optimiser leur nombre</summary>
-<label style="margin-top:8px">Bénéfice net par entreprise et par jour (une ligne par entreprise)<textarea name="companies" rows="4" placeholder="Boulangerie ; 45&#10;Acier ; 32,5&#10;Fer ; 21"></textarea></label>
-<p class="muted">Saisis les entreprises dont tu disposes, même désactivées. Indique leur bénéfice net à gestion et production constantes, machine et employés inclus, charges déduites. Exemple : <code>Acier ; 32,5</code>. Le Builder compare 2, 3, 4… entreprises selon leur rentabilité. Laisse vide pour exclure ce module.</p>
-<p class="muted">Ne compte pas ces bénéfices dans les autres revenus ni les points de la limite d’entreprises dans les points réservés. La gestion, la production et l'énergie restent fixes pour le moment.</p>
+<label style="margin-top:8px">Entreprises possédées (une ligne par entreprise)<textarea name="companies" rows="4" placeholder="Boulangerie ; 45&#10;Munitions ; 26,18 ; 7 ; 0,1066"></textarea></label>
+<p class="muted">Format simple : <code>Nom ; bénéfice passif complet/jour</code>. Format détaillé : <code>Nom ; bénéfice employés net/jour ; niveau machine ; marge nette par PP</code>. La marge est la valeur du produit moins les matières nécessaires et les taxes, hors salaires. Les machines sont ajoutées uniquement pour les lignes détaillées.</p>
+<label class="row" style="flex-direction:row"><input name="workEnabled" type="checkbox"> Optimiser aussi les compétences Énergie et Production</label>
+<div class="grid bonus">
+<label>Énergie dédiée au travail (%)<input name="workUse" type="number" min="0" max="100" step="1" value="100" required></label>
+<label>Marge nette par PP (lignes simples)<input name="workMargin" type="number" min="0" step="any" value="0" required></label>
+</div>
+<p class="muted">Le travail personnel est valorisé à la meilleure marge PP disponible parmi les entreprises retenues. Réduis le % d'énergie si tu formes ou embauches des employés, ou si tu perds de la régénération. Les plafonds de stockage ne sont pas simulés. Ne compte pas deux fois les revenus ni les points ; la Gestion reste réservée manuellement. Sans entreprises saisies, ce module est exclu.</p>
 </details>
 <details><summary>Paramètres avancés du modèle</summary><div class="grid bonus">
 <label>Numéro de grade (facultatif)<input name="grade" type="number" min="1" max="120" step="1" placeholder="Par ex. 101"></label>
 <label>Charbon (nombre de régions)<input name="resource-coal" type="number" min="0" step="1" value="0" required></label>
 <label>Diamants (nombre de régions)<input name="resource-diamonds" type="number" min="0" step="1" value="0" required></label>
 <label>Uranium (nombre de régions)<input name="resource-uranium" type="number" min="0" step="1" value="0" required></label>
-</div><p class="muted" id="strategic-summary">Bonus stratégiques : +0% précision · +0 PV · +0% butin.</p>
+<label>Lithium (nombre de régions)<input name="resource-lithium" type="number" min="0" step="1" value="0" required></label>
+<label>Terres rares (nombre de régions)<input name="resource-rareEarths" type="number" min="0" step="1" value="0" required></label>
+</div><p class="muted" id="strategic-summary">Bonus stratégiques : +0% précision · +0 PV · +0% butin · +0 énergie · +0 PP/travail.</p>
 <p class="muted">Les bonus correspondent aux seuils 1, 4 et 9 régions. Saisis 0 si tu n'en bénéficies pas. Les bonus supplémentaires ci-dessous s'ajoutent aux ressources stratégiques.</p><div class="grid bonus">
 <label>PV gagnés via aide<input name="help" type="number" min="0" max="500" step=".1" value="0" required></label>
 <label>Revente nette (%)<input name="salePercent" type="number" min="0" max="100" step=".1" value="100" required></label>
@@ -67,7 +74,7 @@ progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{dis
 </section>
 <details class="panel"><summary>Hypothèses et limites du laboratoire</summary>
 <p>Calculs sur une journée de combat de 8 h sous pilule, avec les deux barres pleines au départ, sans frappe sous malus. 10 PV sont retranchés de la réserve théorique. Dégâts et dépenses sont des espérances, pas des garanties. Pas de prise en compte du butin de classement automatique : saisissez vos revenus nets supplémentaires.</p>
-<p>Compétences limitées aux niveaux de joueur 10 à 50 ; les maîtrises et les courbes de compétences doivent être confirmées avec le jeu. Les points économie sont réservés manuellement. Paliers d’armure issus d’Opti Armure, mêlant mesures en jeu, version test et seuils théoriques. Durabilité : modèle Pain 3000 (100 coups, esquive préservant les cinq armures). Prix de la pilule saisi à la main. Aucun appel réseau, aucun enregistrement serveur. La recherche est heuristique : le maximum mondial n’est pas garanti.</p>
+<p>Compétences limitées aux niveaux de joueur 10 à 50 ; les maîtrises et les courbes de compétences doivent être confirmées avec le jeu. Les points de Gestion et ceux des compétences économiques non activées restent réservés manuellement. Paliers d’armure issus d’Opti Armure, mêlant mesures en jeu, version test et seuils théoriques. Durabilité : modèle Pain 3000 (100 coups, esquive préservant les cinq armures). Prix de la pilule saisi à la main. Aucun appel réseau, aucun enregistrement serveur. La recherche est heuristique : le maximum mondial n’est pas garanti.</p>
 <p>Import : fichier JSON contenant les dix blocs marché (weapons, helmet, chest, gloves, pants, boots, food, ammo, cases, materials), sous forme d’objet indexé par bloc ou de liste de réponses, avec leurs champs rows. Les lignes sans prix exploitable sont ignorées ; le prix d’un consommable manquant bloque la simulation.</p></details>
 </main>
 <script type="application/json" id="rank-data">__RANKS__</script>
@@ -87,14 +94,15 @@ gradeInput.addEventListener("input",()=>{
  if(Number.isInteger(grade)&&grade>=1&&grade<=120)rankInput.value=rankData.ranks[grade-1].bonus;
 });
 rankInput.addEventListener("input",()=>{gradeInput.value="";});
-const resources=()=>Object.fromEntries(["coal","diamonds","uranium"].map(key=>[key,settingsForm.elements["resource-"+key].valueAsNumber]));
+const resourceKeys=["coal","diamonds","uranium","lithium","rareEarths"];
+const resources=()=>Object.fromEntries(resourceKeys.map(key=>[key,settingsForm.elements["resource-"+key].valueAsNumber]));
 function showStrategic(){
  const x=resources();
  const tier=n=>n>=9?3:n>=4?2:n>=1?1:0;
  if(Object.values(x).some(v=>!Number.isInteger(v)||v<0)){$("strategic-summary").textContent="Nombre de régions invalide.";return;}
- $("strategic-summary").textContent="Bonus stratégiques : +"+5*tier(x.coal)+"% précision · +"+10*tier(x.diamonds)+" PV · +"+2*tier(x.uranium)+"% butin.";
+ $("strategic-summary").textContent="Bonus stratégiques : +"+5*tier(x.coal)+"% précision · +"+10*tier(x.diamonds)+" PV · +"+2*tier(x.uranium)+"% butin · +"+10*tier(x.lithium)+" énergie · +"+3*tier(x.rareEarths)+" PP/travail.";
 }
-for(const k of ["coal","diamonds","uranium"])settingsForm.elements["resource-"+k].addEventListener("input",showStrategic);
+for(const k of resourceKeys)settingsForm.elements["resource-"+k].addEventListener("input",showStrategic);
 function table(id,head,rows){
  const t=$(id);t.replaceChildren();if(head){const h=t.createTHead().insertRow();for(const val of head){const th=document.createElement("th");th.textContent=val;h.append(th);}}
  const body=t.createTBody();for(const row of rows){const tr=body.insertRow();for(const value of row){const cell=tr.insertCell();if(typeof value==="object") {cell.textContent=value.text;cell.className=value.cls||"";}else cell.textContent=value;}}
@@ -107,19 +115,21 @@ function render(out,minNet){
  $("metrics").replaceChildren(metric("Dégâts / jour",fmt(r.damage)),metric("Bilan net / jour",money(r.net),r.net>=minNet?"positive":"negative"),metric("Achat d’un set neuf",money(r.initialGearCost)));
  const skillRows=Object.entries(c.levels).map(([k,v])=>[UI_SKILLS[k],v,v*(v+1)/2]);
  if(r.companiesEnabled)skillRows.push(["Limite d’entreprises",r.company.level,r.company.points]);
+ if(r.workEnabled)for(const [k,v] of Object.entries(c.workLevels))skillRows.push([k==="energy"?"Énergie":"Production",v,v*(v+1)/2]);
  table("skills",["Compétence","Niveau","Points"],skillRows.concat([["Points utilisés","",r.spent]]));
  $("company-results").hidden=!r.companiesEnabled;
  if(r.companiesEnabled){
-   table("company-table",["Actives","Points","Revenu net/j","Dégâts/j","Bilan/j"],out.byCompany.map(g=>{
+   const columns=r.workEnabled?["Actives","Points éco.","Passif/j","Travail/j","Dégâts/j","Bilan/j"]:["Actives","Points","Revenu net/j","Dégâts/j","Bilan/j"];
+   table("company-table",columns,out.byCompany.map(g=>{
      const x=g.best||g.closest,v=x.result,selected=g.plan.level===r.company.level;
-     return [{text:g.plan.kept.length+(selected?" ✓":""),cls:selected?"positive":""},g.plan.points,money(g.plan.income),g.best?fmt(v.damage):"—",{text:money(v.net),cls:g.best?"positive":"negative"}];
+     return [{text:v.company.kept.length+(selected?" ✓":""),cls:selected?"positive":""},g.plan.points+v.workPoints,money(v.companyIncome),...(r.workEnabled?[money(v.workIncome)]:[]),g.best?fmt(v.damage):"—",{text:money(v.net),cls:g.best?"positive":"negative"}];
    }));
    $("company-kept").textContent="Entreprises à conserver actives : "+(r.company.kept.map(x=>x.name).join(", ")||"aucune entreprise bénéficiaire")+".";
  }
  table("gear",["Item","Statistique","Prix"],r.items.map(x=>[{text:x.label+" · "+rarity[x.tier],cls:"gear-"+tiers[x.tier]},Object.entries(x.stats).map(([k,v])=>UI_STATS[k]+" "+v).join(" / "),money(x.price)+(x.provisional?" *":"")]));
- table("finance",null,[["Munitions",money(-r.ammoCost)],["Nourriture",money(-r.foodCost)],["Pilule",money(-r.pillCost)],["Usure arme",money(-r.wearWeapon)],["Usure armures",money(-r.wearGear)],["Caisses",money(r.cases)],["Ferraille",money(r.scrap)],["Primes",money(r.bounty)],["Revenus entreprises",money(r.companyIncome)],["Autres revenus",money(r.externalIncome)],["Total net",{text:money(r.net),cls:r.net>=minNet?"positive":"negative"}]]);
+ table("finance",null,[["Munitions",money(-r.ammoCost)],["Nourriture",money(-r.foodCost)],["Pilule",money(-r.pillCost)],["Usure arme",money(-r.wearWeapon)],["Usure armures",money(-r.wearGear)],["Caisses",money(r.cases)],["Ferraille",money(r.scrap)],["Primes",money(r.bounty)],["Revenus passifs entreprises",money(r.companyIncome)],...(r.workEnabled?[["Travail personnel",money(r.workIncome)]]:[]),["Autres revenus",money(r.externalIncome)],["Total net",{text:money(r.net),cls:r.net>=minNet?"positive":"negative"}]]);
  const food={bread:"Pain",steak:"Steak",cookedFish:"Poisson cuit"},ammo={none:"Aucune",lightAmmo:"Légères",ammo:"Moyennes",heavyAmmo:"Lourdes"};
- table("performance",null,[["Frappes / jour",fmt(r.hits,1)],["Dégâts moyens / frappe",fmt(r.avgDamage,1)],["Santé / faim",fmt(r.hp)+" / "+fmt(r.hunger)],["Armure totale",fmt(r.armor)],["PV perdus (hors esquive)",fmt(r.armorHit,1)+" ("+r.armorVerification+")"],["Esquive",fmt(r.dodge,2)+"%"],["Aliments",r.foodCount+" × "+food[c.food]],["Munitions",ammo[c.ammo]],["Dégâts max testés (sans contrainte)",fmt(out.maxDamage.result.damage)]]);
+ table("performance",null,[["Frappes / jour",fmt(r.hits,1)],["Dégâts moyens / frappe",fmt(r.avgDamage,1)],["Santé / faim",fmt(r.hp)+" / "+fmt(r.hunger)],["Armure totale",fmt(r.armor)],["PV perdus (hors esquive)",fmt(r.armorHit,1)+" ("+r.armorVerification+")"],["Esquive",fmt(r.dodge,2)+"%"],["Aliments",r.foodCount+" × "+food[c.food]],["Munitions",ammo[c.ammo]],["Dégâts max testés (sans contrainte)",fmt(out.maxDamage.result.damage)],...(r.workEnabled?[["Énergie max. / régén. horaire",fmt(r.work.maxEnergy)+" / "+fmt(r.work.regenPerHour,1)],["PP moyens / travail",fmt(r.work.ppPerAction,1)],["Travaux/j théoriques",fmt(r.work.actions,1)],["Production personnelle valorisée",fmt(r.work.ppUsed,1)+" PP/j"],["Entreprise de travail",r.work.company??"—"]]:[])]);
  $("results").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function busy(value){active=value;$("run").disabled=value;$("file").disabled=value;$("demo").disabled=value;$("progress").hidden=!value;}
@@ -132,12 +142,19 @@ $("settings").onsubmit=e=>{
  let companies;
  try{
    companies=String(data.get("companies")??"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((line,i)=>{
-     const split=line.lastIndexOf(";"),name=split<0?"Entreprise "+(i+1):line.slice(0,split).trim(),raw=(split<0?line:line.slice(split+1)).trim().replace(/ /g,"").replace(",",".");
-     if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)||!Number.isFinite(Number(raw)))throw Error("Bénéfice entreprise invalide à la ligne "+(i+1));
-     return {name,net:Number(raw)};
+     const fields=line.split(";").map(x=>x.trim());
+     const decimal=value=>{
+       const raw=value.replace(/ /g,"").replace(",",".");
+       if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)||!Number.isFinite(Number(raw)))throw Error("Nombre invalide à la ligne "+(i+1));
+       return Number(raw);
+     };
+     if(fields.length===1)return {name:"Entreprise "+(i+1),net:decimal(fields[0])};
+     if(fields.length===2)return {name:fields[0],net:decimal(fields[1])};
+     if(fields.length===4)return {name:fields[0],employeeNet:decimal(fields[1]),machineLevel:decimal(fields[2]),ppValue:decimal(fields[3])};
+     throw Error("Format entreprise invalide à la ligne "+(i+1));
    });
  }catch(err){$("status").textContent=err.message;return;}
- const input={companies,level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{},resources:resources()};
+ const input={companies,work:{enabled:data.has("workEnabled"),useFraction:get("workUse")/100,defaultMargin:get("workMargin")},level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{},resources:resources()};
  for(const k of Object.keys(UI_SKILLS))if(data.has("bonus-"+k))input.bonuses[k]=get("bonus-"+k);
  busy(true);$("progress").value=0;$("status").textContent="Recherche locale en cours…";
  let url;
