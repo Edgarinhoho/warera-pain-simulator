@@ -115,3 +115,50 @@ test("Chaque limite d'entreprises reçoit sa propre recherche et partage le budg
   }
   if(out.best)assert.equal(out.best.result.damage,Math.max(...out.byCompany.filter(g=>g.best).map(g=>g.best.result.damage)));
 });
+
+test("Séries réelles du 31/12 : 94 frappes, deux bonus de bataille",()=>{
+  const levels={health:4,hunger:5,attack:8,precision:6,criticalChance:9,criticalDamages:7,armor:4,dodge:5,lootChance:4};
+  const c=reconstructCharacter({levels,gearStats:[{attack:151,criticalChance:35},{criticalDamages:96},{armor:48},{armor:29},{dodge:37},{precision:35}],bonuses:{health:20,precision:10},ammo:"lightAmmo",rank:62.5,phase:"buff"});
+  assert.ok(Math.abs(c.attack-1575.86)<1e-8);
+  assert.equal(c.attackOverflow,100);assert.equal(c.precision,100);assert.equal(c.criticalChance,90);assert.equal(c.criticalDamages,336);
+  assert.equal(c.values.armor,101);assert.equal(c.values.dodge,57);
+  const series=[
+    {battle:92.5,normal:[3006,3250,2830,3050,3090,3150,3150,2770,2960],
+      critical:[13540,13100,13850,11950,14420,14000,12510,13370,14140,12400,13690,14200,12820,13360,12620,12980,12970,14460,13930,14140,12880,13370,14340,12560,12320,12490,12660,12650,11920,13570,12120,14000,12710,11910,13840,12710,12910,12740,14530,13210,12140,12990,13640,14500]},
+    {battle:85,normal:[2990,3040,2970],
+      critical:[12560,13530,12410,12040,13210,11620,11860,12090,13690,12060,12320,13860,12440,11810,13460,13620,13420,12590,12910,13240,13800,13650,11660,13600,11690,12080,12230,13800,12920,13190,13230,12740,13630,13430,11610,13350,13490,13780]}
+  ];
+  let count=0;
+  for(const s of series){
+    const v=damagePerHit({attack:c.attack,battle:s.battle,precision:c.precision,criticalChance:c.criticalChance,criticalDamages:c.criticalDamages});
+    for(const kind of ["normal","critical"]){
+      const expected=v[kind+"Damage"],observed=s[kind];
+      count+=observed.length;
+      for(const d of observed)assert.ok(d>=expected*.9&&d<=expected*1.1,`${s.battle}% ${kind}: ${d} hors ±10%`);
+      const mean=observed.reduce((sum,d)=>sum+d,0)/observed.length;
+      assert.ok(Math.abs(mean/expected-1)<.05);
+    }
+  }
+  assert.equal(count,94);
+});
+
+test("Primes facultatives, butin instantané cumulé et prix nets de revente",()=>{
+  const c=empty();c.levels.lootChance=4;
+  const base={level:50,pillPrice:30,saleFactor:.95};
+  const v=evaluate(c,market,normalizeSettings(base));
+  assert.equal(v.bounty,0);
+  assert.equal(v.loot,13);
+  const expected=v.hits*(.13*market.prices.case1+.0013*market.prices.case2)*.95;
+  assert.ok(Math.abs(v.cases-expected)<1e-8);
+  for(const bounty of [22,25,30]){
+    const b=evaluate(c,market,normalizeSettings({...base,bounty}));
+    assert.ok(Math.abs(b.bounty-v.damage/1e6*bounty)<1e-8);
+    assert.ok(Math.abs(b.net-v.net-b.bounty)<1e-8);
+    assert.equal(b.cases,v.cases);
+  }
+  // Le texte en jeu indique un taux par frappe. Indépendance de la précision
+  // retenue provisoirement ; le butin lors des ratés n'a pas été testé.
+  const precise=evaluate(c,market,normalizeSettings({...base,bonuses:{precision:55}}));
+  assert.equal(precise.precision,100);
+  assert.equal(precise.cases,v.cases);
+});
