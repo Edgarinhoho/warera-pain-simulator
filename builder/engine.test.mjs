@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILLS,SLOTS,armorDamage,damagePerHit,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
+import {SKILLS,SLOTS,armorDamage,damagePerHit,reconstructCharacter,strategicBonuses,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
 const settings=normalizeSettings({level:30,reserved:6,pillPrice:30,rank:25,battle:60,extraIncome:200});
 const raw=demoMarket(),market=normalizeMarket(raw);
 const empty=()=>({levels:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),gear:SLOTS.map(()=>0),food:"bread",ammo:"none"});
@@ -62,4 +62,30 @@ test("Dégâts par frappe : cas limites et refus des entrées invalides",()=>{
   assert.equal(damagePerHit({...base,criticalChance:100}).avgDamage,6290);
   assert.throws(()=>damagePerHit({...base,precision:101}),/Précision/);
   assert.throws(()=>damagePerHit({...base,attack:NaN}),/Attaque/);
+});
+
+test("Ressources stratégiques : seuls les seuils 1, 4 et 9 comptent",()=>{
+  for(const [copies,expected] of [[0,0],[1,1],[3,1],[4,2],[5,2],[8,2],[9,3],[20,3]]){
+    assert.equal(strategicBonuses({coal:copies}).precision,expected*5);
+    assert.equal(strategicBonuses({uranium:copies}).lootChance,expected*2);
+  }
+  assert.deepEqual(strategicBonuses({rareEarths:4,gold:4,lithium:4,coal:5,diamonds:6,uranium:0}),{production:6,management:2,energy:20,precision:10,health:20,lootChance:0});
+  assert.equal(normalizeSettings({level:50,pillPrice:30,resources:{coal:5,diamonds:6}}).bonuses.precision,10);
+});
+test("Profil réel du 31/12 : compétences, équipements, overflow et variantes d'arrondi",()=>{
+  const levels={health:4,hunger:5,attack:8,precision:6,criticalChance:9,criticalDamages:7,armor:4,dodge:5,lootChance:4};
+  assert.equal(spent(levels),190);
+  for(const [gloves,overflow,displayed] of [[10,0,258],[24,56,298],[25,60,300]]){
+    const c=reconstructCharacter({levels,gearStats:[{attack:60,criticalChance:10},{criticalDamages:30},{armor:10},{armor:10},{dodge:10},{precision:gloves}],bonuses:{health:20,precision:10},ammo:"lightAmmo",rank:62.5,phase:"debuff"});
+    assert.equal(c.precision,100);
+    assert.equal(c.criticalChance,65);
+    assert.equal(c.criticalDamages,270);
+    assert.equal(c.values.armor,44);
+    assert.equal(c.values.dodge,30);
+    assert.equal(c.values.health,160);
+    assert.equal(c.values.hunger,9);
+    assert.equal(c.values.lootChance,13);
+    assert.equal(c.attackOverflow,overflow);
+    assert.equal(c.rounding.beforePhase,displayed); // compatible, non unique
+  }
 });
