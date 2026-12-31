@@ -1,0 +1,728 @@
+{
+  "source": "https://warera.wiki/en/military-rank",
+  "retrieved": "2026-12-31",
+  "status": "displayed-thresholds-unverified-exact",
+  "note": "Nombres du wiki affichés en K/M/B convertis en unités. La précision exacte des seuils reste à confirmer dans la configuration officielle; utiliser le numéro de grade pour obtenir le bonus.",
+  "ranks": [
+    {
+      "rank": 1,
+      "threshold": 0,
+      "bonus": 0,
+      "displayed": "0"
+    },
+    {
+      "rank": 2,
+      "threshold": 500,
+      "bonus": 0.5,
+      "displayed": "0.5 K"
+    },
+    {
+      "rank": 3,
+      "threshold": 1000,
+      "bonus": 1,
+      "displayed": "1.0 K"
+    },
+    {
+      "rank": 4,
+      "threshold": 2000,
+      "bonus": 1.5,
+      "displayed": "2.0 K"
+    },
+    {
+      "rank": 5,
+      "threshold": 4000,
+      "bonus": 2.5,
+      "displayed": "4.0 K"
+    },
+    {
+      "rank": 6,
+      "threshold": 5000,
+      "bonus": 3,
+      "displayed": "5.0 K"
+    },
+    {
+      "rank": 7,
+      "threshold": 6000,
+      "bonus": 3.5,
+      "displayed": "6.0 K"
+    },
+    {
+      "rank": 8,
+      "threshold": 8000,
+      "bonus": 4,
+      "displayed": "8.0 K"
+    },
+    {
+      "rank": 9,
+      "threshold": 10000,
+      "bonus": 5,
+      "displayed": "10.0 K"
+    },
+    {
+      "rank": 10,
+      "threshold": 11400,
+      "bonus": 5.5,
+      "displayed": "11.4 K"
+    },
+    {
+      "rank": 11,
+      "threshold": 12700,
+      "bonus": 6,
+      "displayed": "12.7 K"
+    },
+    {
+      "rank": 12,
+      "threshold": 15300,
+      "bonus": 6.5,
+      "displayed": "15.3 K"
+    },
+    {
+      "rank": 13,
+      "threshold": 18000,
+      "bonus": 7.5,
+      "displayed": "18.0 K"
+    },
+    {
+      "rank": 14,
+      "threshold": 20400,
+      "bonus": 8,
+      "displayed": "20.4 K"
+    },
+    {
+      "rank": 15,
+      "threshold": 22700,
+      "bonus": 8.5,
+      "displayed": "22.7 K"
+    },
+    {
+      "rank": 16,
+      "threshold": 27300,
+      "bonus": 9,
+      "displayed": "27.3 K"
+    },
+    {
+      "rank": 17,
+      "threshold": 32000,
+      "bonus": 10,
+      "displayed": "32.0 K"
+    },
+    {
+      "rank": 18,
+      "threshold": 35000,
+      "bonus": 10.5,
+      "displayed": "35.0 K"
+    },
+    {
+      "rank": 19,
+      "threshold": 38000,
+      "bonus": 11,
+      "displayed": "38.0 K"
+    },
+    {
+      "rank": 20,
+      "threshold": 44000,
+      "bonus": 11.5,
+      "displayed": "44.0 K"
+    },
+    {
+      "rank": 21,
+      "threshold": 50000,
+      "bonus": 12.5,
+      "displayed": "50.0 K"
+    },
+    {
+      "rank": 22,
+      "threshold": 55000,
+      "bonus": 13,
+      "displayed": "55.0 K"
+    },
+    {
+      "rank": 23,
+      "threshold": 60000,
+      "bonus": 13.5,
+      "displayed": "60.0 K"
+    },
+    {
+      "rank": 24,
+      "threshold": 70000,
+      "bonus": 14,
+      "displayed": "70.0 K"
+    },
+    {
+      "rank": 25,
+      "threshold": 80000,
+      "bonus": 15,
+      "displayed": "80.0 K"
+    },
+    {
+      "rank": 26,
+      "threshold": 87500,
+      "bonus": 15.5,
+      "displayed": "87.5 K"
+    },
+    {
+      "rank": 27,
+      "threshold": 95000,
+      "bonus": 16,
+      "displayed": "95.0 K"
+    },
+    {
+      "rank": 28,
+      "threshold": 110000,
+      "bonus": 16.5,
+      "displayed": "110.0 K"
+    },
+    {
+      "rank": 29,
+      "threshold": 125000,
+      "bonus": 17.5,
+      "displayed": "125.0 K"
+    },
+    {
+      "rank": 30,
+      "threshold": 138000,
+      "bonus": 18,
+      "displayed": "138.0 K"
+    },
+    {
+      "rank": 31,
+      "threshold": 150000,
+      "bonus": 18.5,
+      "displayed": "150.0 K"
+    },
+    {
+      "rank": 32,
+      "threshold": 175000,
+      "bonus": 19,
+      "displayed": "175.0 K"
+    },
+    {
+      "rank": 33,
+      "threshold": 200000,
+      "bonus": 20,
+      "displayed": "200.0 K"
+    },
+    {
+      "rank": 34,
+      "threshold": 217000,
+      "bonus": 20.5,
+      "displayed": "217.0 K"
+    },
+    {
+      "rank": 35,
+      "threshold": 234000,
+      "bonus": 21,
+      "displayed": "234.0 K"
+    },
+    {
+      "rank": 36,
+      "threshold": 267000,
+      "bonus": 21.5,
+      "displayed": "267.0 K"
+    },
+    {
+      "rank": 37,
+      "threshold": 300000,
+      "bonus": 22.5,
+      "displayed": "300.0 K"
+    },
+    {
+      "rank": 38,
+      "threshold": 325000,
+      "bonus": 23,
+      "displayed": "325.0 K"
+    },
+    {
+      "rank": 39,
+      "threshold": 350000,
+      "bonus": 23.5,
+      "displayed": "350.0 K"
+    },
+    {
+      "rank": 40,
+      "threshold": 400000,
+      "bonus": 24,
+      "displayed": "400.0 K"
+    },
+    {
+      "rank": 41,
+      "threshold": 450000,
+      "bonus": 25,
+      "displayed": "450.0 K"
+    },
+    {
+      "rank": 42,
+      "threshold": 487000,
+      "bonus": 25.5,
+      "displayed": "487.0 K"
+    },
+    {
+      "rank": 43,
+      "threshold": 529000,
+      "bonus": 26,
+      "displayed": "529.0 K"
+    },
+    {
+      "rank": 44,
+      "threshold": 597000,
+      "bonus": 26.5,
+      "displayed": "597.0 K"
+    },
+    {
+      "rank": 45,
+      "threshold": 670000,
+      "bonus": 27.5,
+      "displayed": "670.0 K"
+    },
+    {
+      "rank": 46,
+      "threshold": 725000,
+      "bonus": 28,
+      "displayed": "725.0 K"
+    },
+    {
+      "rank": 47,
+      "threshold": 780000,
+      "bonus": 28.5,
+      "displayed": "780.0 K"
+    },
+    {
+      "rank": 48,
+      "threshold": 890000,
+      "bonus": 29,
+      "displayed": "890.0 K"
+    },
+    {
+      "rank": 49,
+      "threshold": 1000000,
+      "bonus": 30,
+      "displayed": "1.00 M"
+    },
+    {
+      "rank": 50,
+      "threshold": 1090000,
+      "bonus": 30.5,
+      "displayed": "1.09 M"
+    },
+    {
+      "rank": 51,
+      "threshold": 1170000,
+      "bonus": 31,
+      "displayed": "1.17 M"
+    },
+    {
+      "rank": 52,
+      "threshold": 1330000,
+      "bonus": 31.5,
+      "displayed": "1.33 M"
+    },
+    {
+      "rank": 53,
+      "threshold": 1500000,
+      "bonus": 32.5,
+      "displayed": "1.50 M"
+    },
+    {
+      "rank": 54,
+      "threshold": 1630000,
+      "bonus": 33,
+      "displayed": "1.63 M"
+    },
+    {
+      "rank": 55,
+      "threshold": 1750000,
+      "bonus": 33.5,
+      "displayed": "1.75 M"
+    },
+    {
+      "rank": 56,
+      "threshold": 1990000,
+      "bonus": 34,
+      "displayed": "1.99 M"
+    },
+    {
+      "rank": 57,
+      "threshold": 2230000,
+      "bonus": 35,
+      "displayed": "2.23 M"
+    },
+    {
+      "rank": 58,
+      "threshold": 2430000,
+      "bonus": 35.5,
+      "displayed": "2.43 M"
+    },
+    {
+      "rank": 59,
+      "threshold": 2620000,
+      "bonus": 36,
+      "displayed": "2.62 M"
+    },
+    {
+      "rank": 60,
+      "threshold": 3010000,
+      "bonus": 36.5,
+      "displayed": "3.01 M"
+    },
+    {
+      "rank": 61,
+      "threshold": 3400000,
+      "bonus": 37.5,
+      "displayed": "3.40 M"
+    },
+    {
+      "rank": 62,
+      "threshold": 3670000,
+      "bonus": 38,
+      "displayed": "3.67 M"
+    },
+    {
+      "rank": 63,
+      "threshold": 3940000,
+      "bonus": 38.5,
+      "displayed": "3.94 M"
+    },
+    {
+      "rank": 64,
+      "threshold": 4470000,
+      "bonus": 39,
+      "displayed": "4.47 M"
+    },
+    {
+      "rank": 65,
+      "threshold": 5000000,
+      "bonus": 40,
+      "displayed": "5.00 M"
+    },
+    {
+      "rank": 66,
+      "threshold": 5450000,
+      "bonus": 40.5,
+      "displayed": "5.45 M"
+    },
+    {
+      "rank": 67,
+      "threshold": 5900000,
+      "bonus": 41,
+      "displayed": "5.90 M"
+    },
+    {
+      "rank": 68,
+      "threshold": 6800000,
+      "bonus": 41.5,
+      "displayed": "6.80 M"
+    },
+    {
+      "rank": 69,
+      "threshold": 7700000,
+      "bonus": 42.5,
+      "displayed": "7.70 M"
+    },
+    {
+      "rank": 70,
+      "threshold": 8330000,
+      "bonus": 43,
+      "displayed": "8.33 M"
+    },
+    {
+      "rank": 71,
+      "threshold": 8950000,
+      "bonus": 43.5,
+      "displayed": "8.95 M"
+    },
+    {
+      "rank": 72,
+      "threshold": 10200000,
+      "bonus": 44,
+      "displayed": "10.20 M"
+    },
+    {
+      "rank": 73,
+      "threshold": 11500000,
+      "bonus": 45,
+      "displayed": "11.50 M"
+    },
+    {
+      "rank": 74,
+      "threshold": 12500000,
+      "bonus": 45.5,
+      "displayed": "12.50 M"
+    },
+    {
+      "rank": 75,
+      "threshold": 13400000,
+      "bonus": 46,
+      "displayed": "13.40 M"
+    },
+    {
+      "rank": 76,
+      "threshold": 15200000,
+      "bonus": 46.5,
+      "displayed": "15.20 M"
+    },
+    {
+      "rank": 77,
+      "threshold": 17000000,
+      "bonus": 47.5,
+      "displayed": "17.00 M"
+    },
+    {
+      "rank": 78,
+      "threshold": 18500000,
+      "bonus": 48,
+      "displayed": "18.50 M"
+    },
+    {
+      "rank": 79,
+      "threshold": 20000000,
+      "bonus": 48.5,
+      "displayed": "20.00 M"
+    },
+    {
+      "rank": 80,
+      "threshold": 23000000,
+      "bonus": 49,
+      "displayed": "23.00 M"
+    },
+    {
+      "rank": 81,
+      "threshold": 26000000,
+      "bonus": 50,
+      "displayed": "26.00 M"
+    },
+    {
+      "rank": 82,
+      "threshold": 28200000,
+      "bonus": 50.5,
+      "displayed": "28.20 M"
+    },
+    {
+      "rank": 83,
+      "threshold": 30400000,
+      "bonus": 51,
+      "displayed": "30.40 M"
+    },
+    {
+      "rank": 84,
+      "threshold": 34700000,
+      "bonus": 51.5,
+      "displayed": "34.70 M"
+    },
+    {
+      "rank": 85,
+      "threshold": 39000000,
+      "bonus": 52.5,
+      "displayed": "39.00 M"
+    },
+    {
+      "rank": 86,
+      "threshold": 42200000,
+      "bonus": 53,
+      "displayed": "42.20 M"
+    },
+    {
+      "rank": 87,
+      "threshold": 45400000,
+      "bonus": 53.5,
+      "displayed": "45.40 M"
+    },
+    {
+      "rank": 88,
+      "threshold": 51700000,
+      "bonus": 54,
+      "displayed": "51.70 M"
+    },
+    {
+      "rank": 89,
+      "threshold": 58000000,
+      "bonus": 55,
+      "displayed": "58.00 M"
+    },
+    {
+      "rank": 90,
+      "threshold": 65000000,
+      "bonus": 55.5,
+      "displayed": "65.00 M"
+    },
+    {
+      "rank": 91,
+      "threshold": 72000000,
+      "bonus": 56,
+      "displayed": "72.00 M"
+    },
+    {
+      "rank": 92,
+      "threshold": 86000000,
+      "bonus": 56.5,
+      "displayed": "86.00 M"
+    },
+    {
+      "rank": 93,
+      "threshold": 100000000,
+      "bonus": 57.5,
+      "displayed": "100.00 M"
+    },
+    {
+      "rank": 94,
+      "threshold": 114000000,
+      "bonus": 58,
+      "displayed": "114.00 M"
+    },
+    {
+      "rank": 95,
+      "threshold": 127000000,
+      "bonus": 58.5,
+      "displayed": "127.00 M"
+    },
+    {
+      "rank": 96,
+      "threshold": 153000000,
+      "bonus": 59,
+      "displayed": "153.00 M"
+    },
+    {
+      "rank": 97,
+      "threshold": 180000000,
+      "bonus": 60,
+      "displayed": "180.00 M"
+    },
+    {
+      "rank": 98,
+      "threshold": 217000000,
+      "bonus": 60.5,
+      "displayed": "217.00 M"
+    },
+    {
+      "rank": 99,
+      "threshold": 254000000,
+      "bonus": 61,
+      "displayed": "254.00 M"
+    },
+    {
+      "rank": 100,
+      "threshold": 327000000,
+      "bonus": 61.5,
+      "displayed": "327.00 M"
+    },
+    {
+      "rank": 101,
+      "threshold": 400000000,
+      "bonus": 62.5,
+      "displayed": "400.00 M"
+    },
+    {
+      "rank": 102,
+      "threshold": 445000000,
+      "bonus": 63,
+      "displayed": "445.00 M"
+    },
+    {
+      "rank": 103,
+      "threshold": 489000000,
+      "bonus": 63.5,
+      "displayed": "489.00 M"
+    },
+    {
+      "rank": 104,
+      "threshold": 577000000,
+      "bonus": 64,
+      "displayed": "577.00 M"
+    },
+    {
+      "rank": 105,
+      "threshold": 666000000,
+      "bonus": 65,
+      "displayed": "666.00 M"
+    },
+    {
+      "rank": 106,
+      "threshold": 694000000,
+      "bonus": 65.5,
+      "displayed": "694.00 M"
+    },
+    {
+      "rank": 107,
+      "threshold": 722000000,
+      "bonus": 66,
+      "displayed": "722.00 M"
+    },
+    {
+      "rank": 108,
+      "threshold": 767000000,
+      "bonus": 66.5,
+      "displayed": "767.00 M"
+    },
+    {
+      "rank": 109,
+      "threshold": 833000000,
+      "bonus": 67,
+      "displayed": "833.00 M"
+    },
+    {
+      "rank": 110,
+      "threshold": 917000000,
+      "bonus": 67.5,
+      "displayed": "917.00 M"
+    },
+    {
+      "rank": 111,
+      "threshold": 1000000000,
+      "bonus": 68.5,
+      "displayed": "1.00 B"
+    },
+    {
+      "rank": 112,
+      "threshold": 1090000000,
+      "bonus": 69,
+      "displayed": "1.09 B"
+    },
+    {
+      "rank": 113,
+      "threshold": 1170000000,
+      "bonus": 69.5,
+      "displayed": "1.17 B"
+    },
+    {
+      "rank": 114,
+      "threshold": 1300000000,
+      "bonus": 70,
+      "displayed": "1.30 B"
+    },
+    {
+      "rank": 115,
+      "threshold": 1500000000,
+      "bonus": 70.5,
+      "displayed": "1.50 B"
+    },
+    {
+      "rank": 116,
+      "threshold": 1750000000,
+      "bonus": 71,
+      "displayed": "1.75 B"
+    },
+    {
+      "rank": 117,
+      "threshold": 2000000000,
+      "bonus": 72,
+      "displayed": "2.00 B"
+    },
+    {
+      "rank": 118,
+      "threshold": 3000000000,
+      "bonus": 73,
+      "displayed": "3.00 B"
+    },
+    {
+      "rank": 119,
+      "threshold": 5000000000,
+      "bonus": 74,
+      "displayed": "5.00 B"
+    },
+    {
+      "rank": 120,
+      "threshold": 10000000000,
+      "bonus": 75,
+      "displayed": "10.00 B"
+    }
+  ]
+}
