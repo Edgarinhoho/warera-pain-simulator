@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder — Pain 3000 | Laboratoire</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#19232f;--line:#364557;--text:#e5edf6;--muted:#a9bacd;--blue:#8ebdf5;--green:#83dfac;--amber:#f6cb81}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{width:min(980px,calc(100% - 28px));margin:28px auto 60px} header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:29px;letter-spacing:-.7px;margin:0}h2{font-size:19px;margin:0 0 12px}h3{margin:0 0 7px;font-size:16px}
+p{margin:6px 0 12px}small,.muted{color:var(--muted)}.badge{color:var(--amber);border:1px solid #6c5835;padding:4px 10px;border-radius:4px;font-size:12px}
+.panel{padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-bottom:14px}
+.message{border-left:3px solid var(--amber);padding-left:12px;color:var(--amber);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+input,button{font:inherit}input[type=number]{background:#111b26;color:var(--text);padding:8px 10px;border:1px solid var(--line);border-radius:5px;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+button,.file{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 15px;border-radius:5px;border:1px solid var(--line);background:#26364a;color:var(--text);cursor:pointer;font-size:14px;font-weight:600}
+button:disabled,.file:has(input:disabled){opacity:.5;cursor:default}#run{background:#365e8c;border-color:#6292c6}.file input{max-width:230px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.row .spacer{flex:1}
+details{margin-top:12px}summary{cursor:pointer;color:var(--blue)}.bonus{padding-top:10px}
+progress{width:100%;height:8px;accent-color:#8ebdf5;margin:12px 0 0}[hidden]{display:none!important}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.metric{background:#111b26;border-radius:5px;padding:12px;min-width:0}.metric b{font-size:23px;display:block;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.positive{color:var(--green)}.negative{color:#f5a2a2}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}tr:nth-child(even){background:#23303e}th:last-child,td:last-child{text-align:right}td:first-child{white-space:nowrap}.scroll{overflow-x:auto}.gear-common{color:#c1c1c1}.gear-uncommon{color:#75d695}.gear-rare{color:#80b8ff}.gear-epic{color:#c2a0ed}.gear-legendary{color:#f4cd76}.gear-mythic{color:#ff9797}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.metric b{font-size:22px}main{margin-top:16px}.panel{padding:13px}h1{font-size:24px}}
+</style></head>
+<body><main>
+<header><h1>Builder <span style="color:var(--blue)">Pain 3000</span></h1><span class="badge">Prototype hors ligne</span></header>
+<p class="muted">Trouver le maximum de dégâts quotidiens sans déficit, sous pilule.</p>
+<section class="panel"><h2>Profil et objectif</h2>
+<p id="source" class="message" aria-live="polite">Prix de démonstration fictifs — les résultats ne sont pas des recommandations d’achat.</p>
+<form id="settings"><div class="grid">
+<label>Niveau du joueur<input name="level" type="number" min="10" max="50" value="30" required></label>
+<label>Points réservés hors combat<input name="reserved" type="number" min="0" max="200" value="6" required></label>
+<label>Bonus de rang (%)<input name="rank" type="number" min="0" max="100" step=".1" value="25" required></label>
+<label>Bonus de bataille (%)<input name="battle" type="number" min="0" max="200" step=".1" value="60" required></label>
+<label>Prix de la pilule<input name="pillPrice" type="number" min="0" step=".001" value="30" required></label>
+<label>Prime par million<input name="bounty" type="number" min="0" step=".001" value="30" required></label>
+<label>Revenus complémentaires / jour<input name="extraIncome" type="number" min="0" step=".001" value="200" required></label>
+<label>Bénéfice minimum / jour<input name="minNet" type="number" min="0" step=".001" value="0" required></label>
+</div>
+<details><summary>Paramètres avancés du modèle</summary><div class="grid bonus">
+<label>PV gagnés via aide<input name="help" type="number" min="0" max="500" step=".1" value="0" required></label>
+<label>Revente nette (%)<input name="salePercent" type="number" min="0" max="100" step=".1" value="100" required></label>
+<label>Bonus stratégique santé (PV)<input name="bonus-health" type="number" min="0" value="0" required></label>
+<label>Bonus stratégique faim<input name="bonus-hunger" type="number" min="0" value="0" required></label>
+<label>Bonus précision<input name="bonus-precision" type="number" min="0" value="0" required></label>
+<label>Bonus chance de butin<input name="bonus-lootChance" type="number" min="0" value="0" required></label>
+</div><label class="row" style="flex-direction:row"><input name="allowProvisional" type="checkbox"> Accepter les prix provisoires à l’import</label></details>
+<div class="row"><button id="demo" type="button">Prix fictifs</button><label class="file">Importer les prix (JSON)<input id="file" type="file" accept=".json,application/json"></label><span class="spacer"></span><button id="run" type="submit">Rechercher le meilleur build</button></div>
+<progress id="progress" max="1" value="0" hidden></progress><p id="status" role="status" class="muted"></p>
+</form>
+</section>
+<section class="panel" id="results" hidden aria-live="polite"><h2 id="resultTitle">Configuration proposée</h2><p id="resultNote" class="muted"></p>
+<div class="cards" id="metrics"></div>
+<div class="split"><div><h3>Compétences</h3><table id="skills"></table></div><div><h3>Équipement à rechercher</h3><div class="scroll"><table id="gear"></table></div></div></div>
+<div class="split" style="margin-top:16px"><div><h3>Bilan quotidien</h3><table id="finance"></table></div><div><h3>Performance estimée</h3><table id="performance"></table></div></div>
+</section>
+<details class="panel"><summary>Hypothèses et limites du laboratoire</summary>
+<p>Calculs sur une journée de combat de 8 h sous pilule, avec les deux barres pleines au départ, sans frappe sous malus. 10 PV sont retranchés de la réserve théorique. Dégâts et dépenses sont des espérances, pas des garanties. Pas de prise en compte du butin de classement automatique : saisissez vos revenus nets supplémentaires.</p>
+<p>Compétences limitées aux niveaux de joueur 10 à 50 ; les maîtrises et les courbes de compétences doivent être confirmées avec le jeu. Les points économie sont réservés manuellement. Paliers d’armure issus d’Opti Armure, mêlant mesures en jeu, version test et seuils théoriques. Durabilité : modèle Pain 3000 (100 coups, esquive préservant les cinq armures). Prix de la pilule saisi à la main. Aucun appel réseau, aucun enregistrement serveur. La recherche est heuristique : le maximum mondial n’est pas garanti.</p>
+<p>Import : fichier JSON contenant les dix blocs marché (weapons, helmet, chest, gloves, pants, boots, food, ammo, cases, materials), sous forme d’objet indexé par bloc ou de liste de réponses, avec leurs champs rows. Les lignes sans prix exploitable sont ignorées ; le prix d’un consommable manquant bloque la simulation.</p></details>
+</main>
+<script type="text/plain" id="engine-source">__ENGINE__</script>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:d,minimumFractionDigits:d}).format(n);
+const money=n=>fmt(n,2)+" 🪙";
+const UI_SKILLS={health:"Santé",hunger:"Faim",attack:"Attaque",precision:"Précision",criticalChance:"Chance critique",criticalDamages:"Dégâts critiques",armor:"Armure",dodge:"Esquive",lootChance:"Chance de butin"};
+const UI_STATS={attack:"ATQ",criticalChance:"CC",criticalDamages:"DC",armor:"Armure",precision:"Précision",dodge:"Esquive"};
+const tiers=["common","uncommon","rare","epic","legendary","mythic"],rarity=["Gris","Vert","Bleu","Violet","Jaune","Rouge"];
+let imported=null,worker=null,active=false;
+function table(id,head,rows){
+ const t=$(id);t.replaceChildren();if(head){const h=t.createTHead().insertRow();for(const val of head){const th=document.createElement("th");th.textContent=val;h.append(th);}}
+ const body=t.createTBody();for(const row of rows){const tr=body.insertRow();for(const value of row){const cell=tr.insertCell();if(typeof value==="object") {cell.textContent=value.text;cell.className=value.cls||"";}else cell.textContent=value;}}
+}
+function metric(label,value,cls=""){const box=document.createElement("div");box.className="metric";const small=document.createElement("small");small.textContent=label;const b=document.createElement("b");b.textContent=value;b.className=cls;box.append(small,b);return box;}
+function render(out,minNet){
+ const entry=out.best||out.closest,r=entry.result,c=entry.candidate;
+ $("results").hidden=false;$("resultTitle").textContent=out.best?"Meilleure configuration trouvée":"Aucun build à l’équilibre trouvé";
+ $("resultNote").textContent=(imported?"Prix importés, non vérifiés":"DONNÉES FICTIVES")+" · "+fmt(out.examined)+" configurations évaluées · "+(out.best?"Seuil respecté":"Configuration la moins déficitaire trouvée")+(r.provisional?" · contient des prix provisoires":"");
+ $("metrics").replaceChildren(metric("Dégâts / jour",fmt(r.damage)),metric("Bilan net / jour",money(r.net),r.net>=minNet?"positive":"negative"),metric("Achat d’un set neuf",money(r.initialGearCost)));
+ table("skills",["Compétence","Niveau","Points"],Object.entries(c.levels).map(([k,v])=>[UI_SKILLS[k],v,v*(v+1)/2]).concat([["Points utilisés","",r.spent]]));
+ table("gear",["Item","Statistique","Prix"],r.items.map(x=>[{text:x.label+" · "+rarity[x.tier],cls:"gear-"+tiers[x.tier]},Object.entries(x.stats).map(([k,v])=>UI_STATS[k]+" "+v).join(" / "),money(x.price)+(x.provisional?" *":"")]));
+ table("finance",null,[["Munitions",money(-r.ammoCost)],["Nourriture",money(-r.foodCost)],["Pilule",money(-r.pillCost)],["Usure arme",money(-r.wearWeapon)],["Usure armures",money(-r.wearGear)],["Caisses",money(r.cases)],["Ferraille",money(r.scrap)],["Primes",money(r.bounty)],["Revenus supplémentaires",money(r.externalIncome)],["Total net",{text:money(r.net),cls:r.net>=minNet?"positive":"negative"}]]);
+ const food={bread:"Pain",steak:"Steak",cookedFish:"Poisson cuit"},ammo={none:"Aucune",lightAmmo:"Légères",ammo:"Moyennes",heavyAmmo:"Lourdes"};
+ table("performance",null,[["Frappes / jour",fmt(r.hits,1)],["Dégâts moyens / frappe",fmt(r.avgDamage,1)],["Santé / faim",fmt(r.hp)+" / "+fmt(r.hunger)],["Armure totale",fmt(r.armor)],["PV perdus (hors esquive)",fmt(r.armorHit,1)+" ("+r.armorVerification+")"],["Esquive",fmt(r.dodge,2)+"%"],["Aliments",r.foodCount+" × "+food[c.food]],["Munitions",ammo[c.ammo]],["Dégâts max testés (sans contrainte)",fmt(out.maxDamage.result.damage)]]);
+ $("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function busy(value){active=value;$("run").disabled=value;$("file").disabled=value;$("demo").disabled=value;$("progress").hidden=!value;}
+function resetResult(){$("results").hidden=true;$("status").textContent="";}
+$("demo").onclick=()=>{imported=null;$("file").value="";$("source").textContent="Prix de démonstration fictifs — les résultats ne sont pas des recommandations d’achat.";document.forms.settings.elements.pillPrice.value=30;resetResult();};
+$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;try{const data=JSON.parse(await f.text());imported=data;$("source").textContent="Prix importés localement : "+f.name+" — fraîcheur à confirmer.";document.forms.settings.elements.pillPrice.value="";resetResult();}catch(e){$("status").textContent="Import impossible : "+e.message;$("file").value="";}};
+$("settings").onsubmit=e=>{
+ e.preventDefault();if(active)return;resetResult();
+ const data=new FormData(e.target),get=k=>Number(data.get(k));const input={level:get("level"),reserved:get("reserved"),rank:get("rank"),battle:get("battle"),pillPrice:get("pillPrice"),bounty:get("bounty"),extraIncome:get("extraIncome"),minNet:get("minNet"),help:get("help"),saleFactor:get("salePercent")/100,allowProvisional:data.has("allowProvisional"),bonuses:{}};
+ for(const k of Object.keys(UI_SKILLS))if(data.has("bonus-"+k))input.bonuses[k]=get("bonus-"+k);
+ busy(true);$("progress").value=0;$("status").textContent="Recherche locale en cours…";
+ let url;
+ try{
+  const source=$("engine-source").textContent+"\nself.onmessage=({data})=>{try{const s=normalizeSettings(data.input),m=normalizeMarket(data.raw??demoMarket(),s.allowProvisional);const out=optimize(m,s,{onProgress:p=>self.postMessage({progress:p})});self.postMessage({out,minNet:s.minNet});}catch(e){self.postMessage({error:e.message});}};";
+  url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+  worker=new Worker(url,{type:"module"});
+  const finish=()=>{worker?.terminate();worker=null;URL.revokeObjectURL(url);busy(false);};
+  worker.onmessage=({data})=>{if(data.progress!==undefined){$("progress").value=data.progress;return;}finish();if(data.error){$("status").textContent=data.error;return;}$("status").textContent="Recherche terminée.";render(data.out,data.minNet);};
+  worker.onerror=event=>{finish();$("status").textContent="Erreur du moteur : "+(event.message||"Web Worker indisponible");};
+  worker.postMessage({input,raw:imported});
+ }catch(err){if(url)URL.revokeObjectURL(url);busy(false);$("status").textContent="Erreur : "+err.message;}
+};
+</script>
+</body></html>
