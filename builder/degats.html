@@ -88,11 +88,38 @@ export function damagePerHit({attack,battle,precision,criticalChance,criticalDam
   const avgDamage=effectiveAttack*((1-p)*.5+p*(1+c*criticalDamages/100));
   return {effectiveAttack,missProbability,normalProbability,criticalProbability,missDamage,normalDamage,criticalDamage,avgDamage};
 }
+// Les ressources stratégiques sont des bonus gratuits, par seuil de possession.
+// Référentiel officiel v0.28.1-beta, 07/11/2026; confirmé par la capture du 31/12.
+export function strategicBonuses(copies={}){
+  const level=key=>{const n=integer(copies[key]??0,key,0);return n>=9?3:n>=4?2:n>=1?1:0;};
+  return {production:3*level("rareEarths"),management:level("gold"),energy:10*level("lithium"),precision:5*level("coal"),health:10*level("diamonds"),lootChance:2*level("uranium")};
+}
+// Valeurs du personnage avant et après les caps, sans prix ni requête réseau.
+export function reconstructCharacter({levels,gearStats=[],bonuses={},ammo="none",rank=0,phase="buff"}){
+  if(!Object.hasOwn(AMMO,ammo))throw Error("Munitions invalides");
+  if(!["buff","neutral","debuff"].includes(phase))throw Error("Phase pilule invalide");
+  const values={};
+  for(const key of names)values[key]=SKILLS[key].base+SKILLS[key].step*integer(levels[key],key,0,10)+num(bonuses[key]??0,"Bonus "+key,0);
+  for(const stats of gearStats)for(const [k,v] of Object.entries(stats)){
+    if(!Object.hasOwn(SKILLS,k))throw Error("Statistique inconnue : "+k);
+    values[k]+=num(v,k,0);
+  }
+  const rankFactor=1+num(rank,"Rang",0,100)/100,ammoFactor=1+AMMO[ammo],phaseFactor=phase==="buff"?1.6:phase==="debuff"?.4:1;
+  const precision=Math.min(100,values.precision),criticalChance=Math.min(100,values.criticalChance);
+  const attackOverflow=Math.max(0,values.precision-100)*4,criticalOverflow=Math.max(0,values.criticalChance-100)*4;
+  const criticalDamages=values.criticalDamages+criticalOverflow,rawAttack=values.attack+attackOverflow;
+  // Conserver le calcul brut du prototype. Les variantes d'arrondi sont uniquement
+  // diagnostiques jusqu'à confirmation de leur ordre exact sur plusieurs profils.
+  const attack=rawAttack*ammoFactor*phaseFactor*rankFactor;
+  const prePhase=rawAttack*ammoFactor*rankFactor;
+  const rounding={finalOnly:Math.round(attack),beforePhase:Math.round(Math.round(prePhase)*phaseFactor),ammoFirst:Math.round(Math.round(Math.round(rawAttack*ammoFactor)*rankFactor)*phaseFactor),rankFirst:Math.round(Math.round(Math.round(rawAttack*rankFactor)*ammoFactor)*phaseFactor)};
+  return {values,precision,criticalChance,criticalDamages,attackOverflow,criticalOverflow,rawAttack,attack,prePhase,rounding};
+}
 export function normalizeSettings(input){
   const level=integer(input.level,"Niveau",10,50);
   const reserved=integer(input.reserved??0,"Points réservés",0,level*4);
-  const b={};
-  for(const key of names)b[key]=num(input.bonuses?.[key]??0,"Bonus "+key,0,500);
+  const b={},strategic=strategicBonuses(input.resources??{});
+  for(const key of names)b[key]=num(input.bonuses?.[key]??0,"Bonus "+key,0,500)+(strategic[key]??0);
   return {level,reserved,budget:level*4-reserved,bonuses:b,rank:num(input.rank??0,"Rang",0,100),battle:num(input.battle??0,"Bataille",0,200),help:num(input.help??0,"Aide",0,500),bounty:num(input.bounty??0,"Prime",0),extraIncome:num(input.extraIncome??0,"Revenus externes",0),pillPrice:num(input.pillPrice,"Prix pilule",0),saleFactor:num(input.saleFactor??1,"Part nette reventes",0,1),minNet:num(input.minNet??0,"Bénéfice minimal",0),allowProvisional:input.allowProvisional===true};
 }
 function statsFor(slot,row){
@@ -151,16 +178,11 @@ function checkCandidate(c,m,s){
 // Modèle en espérance d'une journée commando sous pilule, horizon 8 h.
 export function evaluate(c,m,s){checkCandidate(c,m,s);return evaluateFast(c,m,s);}
 function evaluateFast(c,m,s){
-  const values={};
-  for(const key of names)values[key]=SKILLS[key].base+SKILLS[key].step*c.levels[key]+s.bonuses[key];
   const items=c.gear.map((idx,i)=>m.gear[SLOTS[i]][idx]);
-  for(const item of items)for(const [k,v] of Object.entries(item.stats))values[k]+=v;
-  const precision=Math.min(100,values.precision)/100;
-  const crit=Math.min(100,values.criticalChance)/100;
-  const critDamage=values.criticalDamages+Math.max(0,values.criticalChance-100)*4;
-  const rawAttack=values.attack+Math.max(0,values.precision-100)*4;
   const ammo=items[0].code==="knife"?"none":c.ammo;
-  const attack=rawAttack*(1+AMMO[ammo])*1.6*(1+s.rank/100);
+  const character=reconstructCharacter({levels:c.levels,gearStats:items.map(item=>item.stats),bonuses:s.bonuses,ammo,rank:s.rank});
+  const {values,attack,criticalDamages:critDamage}=character;
+  const precision=character.precision/100,crit=character.criticalChance/100;
   const {effectiveAttack,avgDamage}=damagePerHit({attack,battle:s.battle,precision:precision*100,criticalChance:crit*100,criticalDamages:critDamage});
   const dodge=values.dodge/(values.dodge+40);
   const hit=armorDamage(values.armor);
