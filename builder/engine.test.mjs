@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILLS,SLOTS,armorDamage,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
+import {SKILLS,SLOTS,armorDamage,damagePerHit,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
 const settings=normalizeSettings({level:30,reserved:6,pillPrice:30,rank:25,battle:60,extraIncome:200});
 const raw=demoMarket(),market=normalizeMarket(raw);
 const empty=()=>({levels:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),gear:SLOTS.map(()=>0),food:"bread",ammo:"none"});
@@ -41,4 +41,25 @@ test("Recherche reproductible, conforme aux points et au seuil",()=>{
 test("Un seuil irréalisable ne devient pas un faux équilibre",()=>{
   const s=normalizeSettings({level:10,pillPrice:1e9});
   assert.equal(optimize(market,s,{iterations:120}).best,null);
+});
+
+test("Dégâts par frappe : comparaison avec la formule Pain 3000",()=>{
+  for(const attack of [0,247,981,1019.23])for(const battle of [0,60,70,135])for(const precision of [0,55,100])for(const criticalChance of [0,55,100])for(const criticalDamages of [100,270,490]){
+    const v=damagePerHit({attack,battle,precision,criticalChance,criticalDamages});
+    const p=precision/100,c=criticalChance/100;
+    const legacy=attack*(1+battle/100)*((1-p)*.5+p*(1+c*criticalDamages/100));
+    assert.equal(v.avgDamage,legacy);
+    assert.ok(Math.abs(v.avgDamage-(v.missProbability*v.missDamage+v.normalProbability*v.normalDamage+v.criticalProbability*v.criticalDamage))<1e-8);
+  }
+});
+test("Dégâts par frappe : cas limites et refus des entrées invalides",()=>{
+  const base={attack:1000,battle:70,precision:100,criticalChance:55,criticalDamages:270};
+  const v=damagePerHit(base);
+  assert.equal(v.normalDamage,1700);assert.equal(v.missDamage,850);assert.equal(v.criticalDamage,6290);
+  assert.ok(Math.abs(v.avgDamage-4224.5)<1e-8);
+  assert.equal(damagePerHit({...base,precision:0}).avgDamage,850);
+  assert.equal(damagePerHit({...base,criticalChance:0}).avgDamage,1700);
+  assert.equal(damagePerHit({...base,criticalChance:100}).avgDamage,6290);
+  assert.throws(()=>damagePerHit({...base,precision:101}),/Précision/);
+  assert.throws(()=>damagePerHit({...base,attack:NaN}),/Attaque/);
 });
