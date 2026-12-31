@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dégâts par frappe — Pain 3000</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#19232f;--line:#364557;--text:#e5edf6;--muted:#a9bacd;--blue:#8ebdf5;--green:#83dfac;--amber:#f6cb81}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}
+main{width:min(720px,calc(100% - 24px));margin:24px auto}h1{font-size:27px;margin:0 0 4px;line-height:1.2}p{margin:6px 0 12px}.muted{color:var(--muted);font-size:13px}.panel{padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);margin-top:14px}
+h2{font-size:17px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}label{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:13px}
+input,button{font:inherit}input{background:#111b26;color:var(--text);padding:8px;border:1px solid var(--line);border-radius:5px;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+button{color:var(--text);background:#26364a;border:1px solid var(--line);border-radius:5px;padding:7px 12px;cursor:pointer;margin-top:12px}
+a{color:var(--blue)}.avg{border-left:3px solid var(--green);padding:3px 12px;margin:0 0 12px}.avg b{font-size:32px;display:block;font-variant-numeric:tabular-nums;color:var(--green)}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}tbody tr:nth-child(even){background:#23303e}td input{max-width:88px;padding:5px;font-size:14px}td .diff{font-size:12px;display:block;color:var(--muted)}.good{color:var(--green)!important}.warn{color:var(--amber)!important}.note{font-size:13px;color:var(--amber)}
+@media(max-width:540px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}th,td{font-size:12px;padding:5px 3px}td input{max-width:70px}.panel{padding:12px}}
+</style></head>
+<body><main>
+<p class="muted"><a href="./index.html">Builder</a> / Laboratoire</p>
+<h1>Dégâts par frappe</h1>
+<p class="muted">Vérification de la formule de Pain 3000 avec les valeurs affichées en jeu.</p>
+<section class="panel"><h2>Caractéristiques du joueur</h2>
+<form id="inputs"><div class="grid">
+<label>Attaque affichée<input name="attack" type="number" min="0" step="any" placeholder="—" required></label>
+<label>Bonus de bataille (%)<input name="battle" type="number" min="-100" step="any" placeholder="—" required></label>
+<label>Précision (%)<input name="precision" type="number" min="0" max="100" step="any" placeholder="—" required></label>
+<label>Chance de critique (%)<input name="criticalChance" type="number" min="0" max="100" step="any" placeholder="—" required></label>
+<label>Dégâts critiques (%)<input name="criticalDamages" type="number" min="0" step="any" placeholder="—" required></label>
+</div><button id="sample" type="button">Charger un exemple fictif</button>
+<p class="muted">L’attaque saisie inclut déjà l’arme, les munitions, le rang et la pilule ou le malus. Ne pas ajouter ces bonus une seconde fois. Saisir uniquement le bonus de bataille à part.</p></form>
+</section>
+<section class="panel"><div class="avg"><span class="muted">Dégâts moyens théoriques par frappe</span><b id="average">—</b></div>
+<table><thead><tr><th>Type de frappe</th><th>Probabilité</th><th>Dégâts calculés</th><th>Observé en jeu</th></tr></thead><tbody>
+<tr data-kind="miss"><td>Ratée</td><td data-prob>—</td><td data-damage>—</td><td><input aria-label="Dégâts ratés observés" type="number" min="0" step="any" placeholder="—"><span class="diff"></span></td></tr>
+<tr data-kind="normal"><td>Normale</td><td data-prob>—</td><td data-damage>—</td><td><input aria-label="Dégâts normaux observés" type="number" min="0" step="any" placeholder="—"><span class="diff"></span></td></tr>
+<tr data-kind="critical"><td>Critique</td><td data-prob>—</td><td data-damage>—</td><td><input aria-label="Dégâts critiques observés" type="number" min="0" step="any" placeholder="—"><span class="diff"></span></td></tr>
+</tbody></table>
+<p class="muted">Les valeurs calculées ne sont pas arrondies avant le résultat. Des différences minimes peuvent venir de l’arrondi du jeu. Les comparaisons doivent utiliser la même bataille, le même équipement et les mêmes bonus.</p>
+<p id="status" role="status" class="note"></p>
+</section>
+<p class="muted">Prototype hors ligne. Aucune requête, aucun prix de marché, aucune donnée envoyée.</p>
+</main>
+<script type="module">
+__ENGINE__
+const form=document.getElementById("inputs"),keys=["attack","battle","precision","criticalChance","criticalDamages"];
+const rows=[...document.querySelectorAll("tr[data-kind]")],fmt=(v,d=2)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:d}).format(v);
+function refresh(){
+  const status=document.getElementById("status"),average=document.getElementById("average");
+  for(const row of rows){row.querySelector("[data-prob]").textContent="—";row.querySelector("[data-damage]").textContent="—";row.querySelector(".diff").textContent="";}
+  average.textContent="—";status.textContent="";
+  if(keys.some(k=>form.elements[k].value===""))return;
+  if(!form.checkValidity()){status.textContent="Vérifier les plages des caractéristiques.";return;}
+  try{
+    const v=damagePerHit(Object.fromEntries(keys.map(k=>[k,form.elements[k].valueAsNumber])));
+    average.textContent=fmt(v.avgDamage);
+    for(const row of rows){
+      const k=row.dataset.kind,prob=v[k+"Probability"],damage=v[k+"Damage"],observed=row.querySelector("input"),diff=row.querySelector(".diff");
+      row.querySelector("[data-prob]").textContent=fmt(prob*100)+"%";row.querySelector("[data-damage]").textContent=fmt(damage);
+      if(observed.value!==""&&observed.validity.valid){
+        const delta=observed.valueAsNumber-damage;
+        diff.textContent="Écart "+(delta>0?"+":"")+fmt(delta);diff.className="diff "+(Math.abs(delta)<=1?"good":"warn");
+      }
+    }
+  }catch(e){status.textContent=e.message;}
+}
+form.addEventListener("input",refresh);form.addEventListener("submit",e=>e.preventDefault());
+for(const row of rows)row.querySelector("input").addEventListener("input",refresh);
+document.getElementById("sample").onclick=()=>{const v=[1000,70,100,55,270];keys.forEach((k,i)=>form.elements[k].value=v[i]);for(const row of rows)row.querySelector("input").value="";refresh();};
+</script></body></html>
