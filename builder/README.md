@@ -1,0 +1,27 @@
+# Builder Pain 3000 — laboratoire v0.1
+
+Prototype volontairement indépendant du site en production. Ouvrir `index.html` dans un navigateur moderne (page autonome, y compris via fichier local). Aucun accès réseau, aucune requête API, aucune écriture Cloudflare. Les tarifs intégrés sont **fictifs**. On peut importer un instantané JSON des dix réponses marché existantes, sans lancer de collecte. Le coût de la pilule est manuel car le bloc food du Worker actuel ne le comporte pas.
+
+## Objectif
+Maximiser les dégâts par jour sous pilule sous la contrainte bilan net >= seuil choisi. Chaque équipement est distingué par son code et ses caractéristiques exactes, non par la rareté seule. Les niveaux de compétence partagent un budget (4 points par niveau de joueur, moins les points économiques réservés manuellement; le coût d'un niveau est son numéro). Modèle limité aux joueurs de niveau 10–50 pour cette phase. Le moteur peut signaler qu'aucune solution viable n'a été trouvée, sans affirmer qu'aucune solution n'existe.
+
+## Validation
+`node --test builder/engine.test.mjs` depuis la racine.
+Après modification du moteur ou de la page, `node builder/build.mjs` régénère index.html depuis template.html et engine.mjs.
+
+## Sources et hypothèses
+- Ultimus Guidus, édition 25/12/2026 : barres pleines avant la pilule, huit heures de régénération, objectif d'équilibre avec les revenus de toutes activités.
+- Pain 3000: simulateur.html (8f4ce0fabc0f7cb005af0c0be843e599454ad841), marche.html (00b2490e96aec4dff6fec34863119e3741537456), modèle d'usure, de ferraille, des caisses et paliers d'armure.
+- Worker marché (3e6ba1bc62dab25208c8cc0c43530c722ef7b881): structure des prix par roll, marqueurs provisional et priceStale, 9 ventes moins les 3 moins chères, groupes KV. Le moteur n'appelle pas ce Worker.
+- Guide communautaire Fight Skills Mechanics Guide (https://warera.io/en/articles/fighting-skills-mechanics-guide-ca4d94), version antérieure à celle du 31/12/2026 : courbes provisoires des compétences, overflow, multiplicateurs. Vérification avec les valeurs actuelles du jeu indispensable.
+- Documentation publique de Warera Intel (https://intel.warera.wiki/builder) : référence fonctionnelle uniquement. Aucune reprise de son interface ou de son code.
+- Réserve de santé moyenne : 1,8 × max HP + aide + nourriture (faim entière sur 18 heures équivalentes), moins 10 HP par prudence. Espérance des frappes calculée avec esquive et palier d'armure, non une simulation discrète des sessions.
+- Prix de la ferraille et des caisses valorisés au taux de revente paramétré. Les primes sont supposées proportionnelles; le butin de classement, les revenus entreprises et autres activités sont regroupés dans un revenu net manuel. Coût initial d'achat d'un set présenté à part de l'usure quotidienne.
+- Les paliers bas historiques, mesurés en test et théoriques sont repris sans extrapoler des statistiques de vente. À valider en production les seuils vérifiés seulement en version test.
+- Recherche stochastique à graine fixe sur les rolls individuels; ne garantit pas l'optimum global. Une configuration viable calculée reste une estimation, non une garantie de bénéfice réel.
+
+## Suite avant déploiement
+1. Confirmer les coefficients actuels des skills, les maîtrises post-niveau 50, les bonus stratégiques, la journée de combat et la durabilité.
+2. Comparer les résultats à des profils réels et aux observations en jeu.
+3. Brancher uniquement une lecture d'instantané de prix existant, mise en cache côté client; aucune nouvelle tâche planifiée. Attention: la route GET actuelle a un fallback qui peut demander le catalogue à WarEra et l'écrire en KV si une définition est absente. Prévoir une lecture stricte sans ce fallback pour le builder.
+4. Ajouter le volet simulation économique avancée, le mode sous malus et les choix de maîtrise une fois les règles confirmées.
