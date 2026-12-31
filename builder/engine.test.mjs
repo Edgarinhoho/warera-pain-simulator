@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {SKILLS,SLOTS,armorDamage,damagePerHit,reconstructCharacter,strategicBonuses,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
+import {SKILLS,SLOTS,armorDamage,damagePerHit,reconstructCharacter,strategicBonuses,companyPlans,skillCost,spent,normalizeSettings,normalizeMarket,evaluate,optimize,demoMarket} from "./engine.mjs";
 const settings=normalizeSettings({level:30,reserved:6,pillPrice:30,rank:25,battle:60,extraIncome:200});
 const raw=demoMarket(),market=normalizeMarket(raw);
 const empty=()=>({levels:Object.fromEntries(Object.keys(SKILLS).map(k=>[k,0])),gear:SLOTS.map(()=>0),food:"bread",ammo:"none"});
@@ -88,4 +88,30 @@ test("Profil réel du 31/12 : compétences, équipements, overflow et variantes 
     assert.equal(c.attackOverflow,overflow);
     assert.equal(c.rounding.beforePhase,displayed); // compatible, non unique
   }
+});
+
+test("Entreprises : sélection des meilleurs bénéfices nets et points partagés",()=>{
+  const firms=[{name:"A",net:20},{name:"B",net:50},{name:"C",net:40},{name:"D",net:30},{name:"E",net:10},{name:"F",net:-10}];
+  const plans=companyPlans(firms,200);
+  assert.deepEqual(plans.map(p=>[p.level,p.limit,p.points,p.income]),[[0,2,0,90],[1,3,1,120],[2,4,3,140],[3,5,6,150]]);
+  assert.deepEqual(plans[1].kept.map(x=>x.name),["B","C","D"]);
+  assert.equal(companyPlans(firms,2).length,2);
+  const s=normalizeSettings({level:10,pillPrice:30,companies:firms,reserved:38});
+  const c=empty();c.companyLevel=1;c.levels.attack=1;
+  assert.equal(evaluate(c,market,s).spent,2);
+  c.levels.precision=1;assert.throws(()=>evaluate(c,market,s),/Budget/);
+});
+test("Chaque limite d'entreprises reçoit sa propre recherche et partage le budget",()=>{
+  const s=normalizeSettings({level:30,pillPrice:30,rank:25,battle:60,companies:[{net:70},{net:60},{net:50},{net:20}]});
+  const out=optimize(market,s,{iterations:120,seed:42});
+  assert.equal(out.byCompany.length,3);assert.equal(out.examined,396);
+  for(const g of out.byCompany){
+    assert.equal(g.examined,132);
+    const v=g.best||g.closest;
+    assert.equal(v.candidate.companyLevel,g.plan.level);
+    assert.ok(v.result.combatSpent+g.plan.points<=s.budget);
+    assert.equal(v.result.spent,v.result.combatSpent+g.plan.points);
+    assert.ok(Math.abs(v.result.net-(v.result.combatIncome+s.extraIncome+g.plan.income-v.result.totalCost))<1e-8);
+  }
+  if(out.best)assert.equal(out.best.result.damage,Math.max(...out.byCompany.filter(g=>g.best).map(g=>g.best.result.damage)));
 });
